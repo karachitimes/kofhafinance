@@ -62,7 +62,7 @@ $("unitSeg").addEventListener("click", e => {
   renderAll();
 });
 document.querySelector("nav.tabs").addEventListener("click", e => { const b = e.target.closest("button"); if (b) showTab(b.dataset.t); });
-const TITLES = { maker:"Report maker", reports:"Report library", forecast:"Forecast", analysis:"Analysis builder", budgetm:"Releases and commitments", payroll:"Payroll", salary:"Salary history", payables:"Invoices and advances", explorer:"Data explorer", columns:"Columns", lines:"Report lines", designer:"Report designer", ask:"Ask KoFHA", overview:"Overview", ie:"Income and expenditure", budget:"Budget against actual", position:"Financial position", utility:"Utilities and tenants", billing:"Billing and collections", txn:"Transactions" };
+const TITLES = { maker:"Report maker", reports:"Report library", forecast:"Forecast", analysis:"Analysis builder", budgetm:"Releases and commitments", payroll:"Payroll", salary:"Salary history", payables:"Invoices and advances", explorer:"Data explorer", columns:"Columns", lines:"Report lines", designer:"Report designer", ask:"Ask KoFHA", overview:"Overview", exec:"Command centre", ie:"Income and expenditure", budget:"Budget against actual", position:"Financial position", utility:"Utilities and tenants", billing:"Billing and collections", txn:"Transactions" };
 function showTab(t){
   S.tab = t; document.documentElement.dataset.tab = t; $("pageTitle").textContent = TITLES[t] || "";
   document.querySelectorAll("nav.tabs button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.t === t)));
@@ -100,6 +100,7 @@ function renderAll(){
   renderHeadline();
   const t = S.tab;
   if (t === "overview") renderOverview();
+  if (t === "exec") renderExec();
   if (t === "ie") renderIE();
   if (t === "budget") renderBudget();
   if (t === "position") renderPosition();
