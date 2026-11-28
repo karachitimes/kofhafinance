@@ -537,3 +537,38 @@ i.ok{background:var(--good)} i.mid{background:var(--gold)} i.low{background:var(
 @media (prefers-reduced-motion: reduce){ .ex-c{animation:none} .ex-bar i{transition:none} }
 @media (max-width:900px){ .ex-grid{grid-template-columns:1fr} .ex-tiles{grid-template-columns:1fr 1fr} }
 @media (max-width:520px){ .ex-tiles{grid-template-columns:1fr} .ex-head h2{font-size:1.2rem} }
+
+/* ---------- sidebar: rail, folding groups, tooltips (js/sidebar.js) ---------- */
+.shell{transition:grid-template-columns .28s cubic-bezier(.22,1,.36,1)}
+aside.side{overflow:hidden}
+nav.tabs button > span, .side-foot button > span{white-space:nowrap;transition:opacity .2s ease}
+/* labels fade instead of jumping: kept in the layout with zero width in the rail */
+:root.collapsed nav.tabs button > span, :root.collapsed .side-foot button > span{display:inline-block;max-width:0;opacity:0;overflow:hidden}
+:root.collapsed nav.tabs button, :root.collapsed .side-foot button{gap:0}
+/* group headings = fold buttons */
+nav.tabs .navh{display:flex;align-items:center;justify-content:space-between;cursor:pointer;user-select:none;border-radius:8px}
+nav.tabs .navh:hover{color:var(--side-ink);opacity:1}
+nav.tabs .navh .chev{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s ease;opacity:.8}
+nav.tabs .navh[aria-expanded="false"] .chev{transform:rotate(-90deg)}
+nav.tabs .navh.has-active .chev{opacity:.35}
+nav.tabs button.nav-shut{display:none}
+/* rail: headings become thin dividers, every page shows */
+:root.collapsed nav.tabs .navh{display:block;height:1px;padding:0;margin:8px 14px;background:var(--side-muted);opacity:.25;cursor:default;overflow:hidden;font-size:0}
+:root.collapsed nav.tabs .navh:first-child{display:none}
+:root.collapsed nav.tabs button.nav-shut{display:flex}
+/* keyboard focus that shows on the dark sidebar */
+nav.tabs button:focus-visible, nav.tabs .navh:focus-visible, .side-foot button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+/* tooltip beside rail icons */
+.nav-tip{position:fixed;z-index:60;transform:translateY(-50%) translateX(-4px);background:var(--side);color:#fff;font-size:13px;font-weight:600;padding:6px 10px;border-radius:8px;
+  box-shadow:0 6px 18px rgba(0,0,0,.25);pointer-events:none;opacity:0;transition:opacity .12s, transform .12s;white-space:nowrap}
+.nav-tip::before{content:"";position:absolute;left:-5px;top:50%;transform:translateY(-50%) rotate(45deg);width:10px;height:10px;background:inherit;border-radius:2px}
+.nav-tip.on{opacity:1;transform:translateY(-50%) translateX(0)}
+:root.still .shell, :root.still .nav-tip, :root.still nav.tabs .navh .chev{transition:none}
+@media (prefers-reduced-motion: reduce){ .shell, .nav-tip, nav.tabs .navh .chev{transition:none} }
+/* phones: bottom bar, no headings, every page */
+@media (max-width: 900px){
+  .shell{transition:none}
+  nav.tabs .navh{display:none !important}
+  nav.tabs button.nav-shut{display:flex}
+  .nav-tip{display:none}
+}
