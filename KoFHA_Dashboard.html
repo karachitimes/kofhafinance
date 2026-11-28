@@ -63,6 +63,7 @@
       <button role="tab" data-t="designer" aria-selected="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 9v12"/><path d="M13 13h5M13 17h3"/></svg><span>Report designer</span></button>
       <div class="navh">Finance</div>
       <button role="tab" data-t="overview" aria-selected="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg><span>Overview</span></button>
+      <button role="tab" data-t="exec" aria-selected="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><span>Command centre</span></button>
       <button role="tab" data-t="ie" aria-selected="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5"/><path d="M4 19h16"/><path d="M8 15l3-4 3 2 5-6"/></svg><span>Income &amp; expenditure</span></button>
       <button role="tab" data-t="position" aria-selected="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10l9-6 9 6"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8"/><path d="M3 20h18"/></svg><span>Financial position</span></button>
       <button role="tab" data-t="txn" aria-selected="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span>Transactions</span></button>
@@ -144,6 +145,20 @@
         <div class="grid2 even">
           <div class="card"><h3>Where the money came from and went</h3><p class="note">Share of income and of expenditure by section.</p><div class="chart short"><canvas id="chMix"></canvas></div></div>
           <div class="card"><h3>Budget used so far</h3><p class="note" id="budgetNote"></p><div class="chart short"><canvas id="chBudgetMini"></canvas></div></div>
+        </div>
+      </section>
+
+      <section class="panel" id="p-exec" role="tabpanel">
+        <div class="ex-head"><div><span class="ex-kicker">Command centre</span><h2>Budget, money in, banks and salaries at a glance</h2></div><span class="period" id="exPeriod"></span></div>
+        <div class="figures ex-figs" id="exFigures"></div>
+        <div class="ex-grid">
+          <div class="card ex-c ex-wide"><div class="ex-ch"><div><h3>Budget against spending</h3><p class="note">Bar = budget, inner band = released, line inside = spent (red when spent is more than released).</p></div><div class="ex-legend" id="exBudSum"></div></div>
+            <p class="note hidden" id="exBudNote"></p><div class="chart" id="exBudWrap"><canvas id="exBudget"></canvas></div></div>
+          <div class="card ex-c"><h3>Money coming in</h3><p class="note">Own-source revenue and federal grant each month, against expenditure.</p><div class="chart"><canvas id="exRevenue"></canvas></div>
+            <div class="ex-tiles" id="exColl"></div></div>
+          <div class="card ex-c"><h3>Salary bill by month</h3><p class="note">Gross pay, net paid and number of employees, this financial year.</p><p class="note hidden" id="exPayNote"></p><div class="chart"><canvas id="exPayroll"></canvas></div></div>
+          <div class="card ex-c"><h3>Bank balances</h3><p class="note">Balance of each bank account at the end of the period, from the GL.</p><div class="chart" id="exBankWrap"><canvas id="exBanks"></canvas></div></div>
+          <div class="card ex-c"><h3>Reconciliation</h3><p class="note">Bank statement lines of this period: matched, waiting for Confirm, or not matched (as at the last Match bank).</p><ul class="ex-recon" id="exRecon"></ul></div>
         </div>
       </section>
 
@@ -577,6 +592,7 @@
 <script src="js/fsm.js"></script>
 <script src="js/core.js"></script>
 <script src="js/overview.js"></script>
+<script src="js/exec.js"></script>
 <script src="js/modules.js"></script>
 <script src="js/designer.js"></script>
 <script src="js/reports.js"></script>
