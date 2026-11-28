@@ -1,11 +1,11 @@
 /* ---------- appearance (saved in this browser) ---------- */
-const UI = Object.assign({ theme:"auto", accent:"harbour", density:"comfy", motion:"on", collapsed:false },
+const UI = Object.assign({ style:"premium", theme:"auto", accent:"harbour", density:"comfy", motion:"on", collapsed:false },
   (() => { try { return JSON.parse(localStorage.getItem("kofha.ui") || "{}"); } catch(e){ return {}; } })());
 function applyUI(rerender){
   const r = document.documentElement;
-  r.dataset.theme = UI.theme; r.dataset.accent = UI.accent; r.dataset.density = UI.density;
+  r.dataset.style = UI.style; r.dataset.theme = UI.theme; r.dataset.accent = UI.accent; r.dataset.density = UI.density;
   r.classList.toggle("still", UI.motion === "off"); r.classList.toggle("collapsed", !!UI.collapsed);
-  [["optTheme", UI.theme], ["optDensity", UI.density], ["optMotion", UI.motion]].forEach(([id, v]) =>
+  [["optStyle", UI.style], ["optTheme", UI.theme], ["optDensity", UI.density], ["optMotion", UI.motion]].forEach(([id, v]) =>
     document.querySelectorAll("#" + id + " button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === v))));
   document.querySelectorAll("#optAccent .swatch").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === UI.accent)));
   try { localStorage.setItem("kofha.ui", JSON.stringify(UI)); } catch(e){}
@@ -13,7 +13,7 @@ function applyUI(rerender){
 }
 function isDark(){ return UI.theme === "dark" || (UI.theme === "auto" && window.matchMedia("(prefers-color-scheme: dark)").matches); }
 function openDrawer(on){ $("drawer").classList.toggle("hidden", !on); $("drawerBack").classList.toggle("hidden", !on); }
-[["optTheme","theme"],["optDensity","density"],["optMotion","motion"],["optAccent","accent"]].forEach(([id, key]) =>
+[["optStyle","style"],["optTheme","theme"],["optDensity","density"],["optMotion","motion"],["optAccent","accent"]].forEach(([id, key]) =>
   $(id).addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; UI[key] = b.dataset.v; applyUI(true); }));
 $("themeBtn").addEventListener("click", () => { UI.theme = isDark() ? "light" : "dark"; applyUI(true); });
 // filter bar: hide / show (remembered on this computer)
