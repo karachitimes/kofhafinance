@@ -572,3 +572,25 @@ nav.tabs button:focus-visible, nav.tabs .navh:focus-visible, .side-foot button:f
   nav.tabs button.nav-shut{display:flex}
   .nav-tip{display:none}
 }
+
+/* ---------- Report plus (js/report-plus.js) ---------- */
+.rp-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:var(--gap) 0 10px}
+.rp-bar .grow{flex:1}
+.rp-search{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:0 10px;min-width:260px;box-shadow:var(--shadow)}
+.rp-search input{border:0;background:none;min-height:38px;outline:none;flex:1;color:var(--ink);padding:0}
+.rp-search svg.i{width:18px;height:18px;color:var(--muted)}
+.rp-search:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent)}
+.rp-count{font-size:12.5px;color:var(--muted);font-weight:600}
+.rp-bar .btn[aria-pressed="true"]{border-color:var(--accent);background:color-mix(in srgb, var(--accent) 12%, var(--surface));color:var(--ink)}
+.rp-chart .rp-ec{width:100%;height:320px}
+.rp-ch-head h3{margin:0}
+th.rp-sort{cursor:pointer;user-select:none;position:relative}
+th.rp-sort:hover{color:var(--ink)}
+th.rp-sort::after{content:"↕";margin-left:6px;opacity:.35;font-size:.9em}
+th.rp-sort[aria-sort="ascending"]::after{content:"↑";opacity:1;color:var(--accent)}
+th.rp-sort[aria-sort="descending"]::after{content:"↓";opacity:1;color:var(--accent)}
+th.rp-sort:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+td.rp-bar-cell{background-image:linear-gradient(to left, color-mix(in srgb, var(--accent) 55%, transparent) var(--rp-w), transparent var(--rp-w));background-repeat:no-repeat;background-size:calc(100% - 28px) 3px;background-position:right 14px bottom 5px}
+td.rp-bar-cell.rp-neg{background-image:linear-gradient(to left, color-mix(in srgb, var(--bad) 60%, transparent) var(--rp-w), transparent var(--rp-w))}
+@media (max-width:900px){ .rp-search{min-width:0;flex:1 1 100%} }
+@media print{ .rp-bar, .rp-chart{display:none !important} td.rp-bar-cell{background:none} }
