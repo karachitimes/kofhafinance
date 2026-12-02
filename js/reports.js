@@ -38,6 +38,10 @@ function openReport(id, preset){
     if (p.type === "levels") { const ops = (p.options || []).map(o => typeof o === "object" ? o : { value:o, label:o });
       return `<div class="lvl-field"><span class="lvl-lbl">${esc(p.label || "COA levels")}</span><input type="hidden" data-p="${esc(p.key)}" value="${esc(p.default ?? "")}">
         <div class="lvl-row"><span class="lvl-chips" data-lvl="${esc(p.key)}"></span><select data-lvladd="${esc(p.key)}"><option value="">+ add a level…</option>${ops.map(o => `<option value="${esc(o.value)}">${esc(o.label ?? o.value)}</option>`).join("")}</select></div></div>`; }
+    // several names from a list (e.g. employees to leave out); value = names joined with "|"
+    if (p.type === "multi") { const ops = (p.options || []).map(o => typeof o === "object" ? o : { value:o, label:o });
+      return `<div class="lvl-field"><span class="lvl-lbl">${esc(p.label || p.key)}</span><input type="hidden" data-p="${esc(p.key)}" value="${esc(p.default ?? "")}">
+        <div class="lvl-row"><span class="lvl-chips" data-lvl="${esc(p.key)}" data-kind="multi" data-empty="${esc(p.empty || "none")}"></span><select data-lvladd="${esc(p.key)}"><option value="">+ add…</option>${ops.map(o => `<option value="${esc(o.value)}">${esc(o.label ?? o.value)}</option>`).join("")}</select></div></div>`; }
     if (p.type === "cheques") return `<label>${esc(p.label || "Cheques")}<span class="chqrow"><input type="text" data-p="${esc(p.key)}" value="${esc(p.default ?? "")}" placeholder="e.g. B566419-B566435, B566440" autocomplete="off"><button class="btn ghost" type="button" data-chqpick="${esc(p.key)}">Pick</button></span></label>`;
     const num = /^-?[\d.,]+$/.test(String(p.default ?? ""));
     return `<label>${esc(p.label || p.key)}<input type="text" ${num ? 'inputmode="decimal"' : ""} data-p="${esc(p.key)}" value="${esc(p.default ?? "")}"></label>`;
@@ -270,6 +274,10 @@ function lvlGet(k){ const h = document.querySelector(`#rlParams [data-p="${k}"]`
 function lvlSet(k, list){ const h = document.querySelector(`#rlParams [data-p="${k}"]`); if (h) h.value = list.join("|"); lvlDraw(k); runReport(); }
 function lvlDraw(k){
   const box = document.querySelector(`#rlParams [data-lvl="${k}"]`); if (!box) return; const list = lvlGet(k);
+  if (box.dataset.kind === "multi")   // a plain list: no order, no numbers
+    box.innerHTML = list.length ? list.map((c, i) => `<span class="chip lvl-chip">${esc(c)}<button type="button" class="lvl-btn" data-lvlx="${i}" title="Remove">×</button></span>`).join("")
+      : `<span class="mini">${esc(box.dataset.empty || "none")}</span>`;
+  else
   box.innerHTML = list.length ? list.map((c, i) => `<span class="chip lvl-chip">${i ? `<button type="button" class="lvl-btn" data-lvlup="${i}" title="Move up">‹</button>` : ""}<b>${i + 1}.</b> ${esc(c)}<button type="button" class="lvl-btn" data-lvlx="${i}" title="Remove">×</button></span>`).join(`<span class="lvl-sep">›</span>`)
     : `<span class="mini">usual layout</span>`;
   const sel = document.querySelector(`#rlParams [data-lvladd="${k}"]`);
@@ -385,7 +393,7 @@ function sheetHtml(d){
     ${d.certificate ? `<p class="cert"><b>Certificate:</b> ${esc(d.certificate)}</p>` : ""}
     ${checks.length ? `${d.notes_title ? `<div class="ntitle">${esc(d.notes_title)}</div>` : ""}<ul class="checks${d.notes_title ? " letter" : ""}">${checks.map(n => `<li>${esc(n)}</li>`).join("")}</ul>` : ""}
     ${(d.closing || []).map(x => `<p class="closing">${esc(x)}</p>`).join("")}
-    ${d.signatory ? `<div class="sign one"><div>${esc(d.signatory)}</div></div>` : `<div class="sign"><div>${esc(o.prepared_by || h.prepared)}<small>Prepared by</small></div><div>${esc(o.checked_by || h.checked)}<small>Checked by</small></div><div>${esc(o.approved_by || h.approved)}<small>Approved by</small></div></div>`}
+    ${d.signatory ? `<div class="sign one"><div>${String(d.signatory).split("\n").map(esc).join("<br>")}</div></div>` : `<div class="sign"><div>${esc(o.prepared_by || h.prepared)}<small>Prepared by</small></div><div>${esc(o.checked_by || h.checked)}<small>Checked by</small></div><div>${esc(o.approved_by || h.approved)}<small>Approved by</small></div></div>`}
     ${(d.copy_to || []).length ? `<div class="copyto"><b>Copy for information and further necessary action to:</b><ol>${d.copy_to.map(x => `<li>${esc(x)}</li>`).join("")}</ol></div>` : ""}
     <div class="foot"><span>KoFHA ERP</span><span>Printed ${esc(now.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}))} ${esc(now.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"}))}</span></div>`;
 }
