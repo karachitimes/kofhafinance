@@ -1,0 +1,207 @@
+/* =================================================================
+   Glass style (Appearance > Style > Glass). Look only: frosted cards on a deep
+   blue page, pill segments, round icon buttons, floating dock on phones.
+   No layout logic and no JS behaviour change. Active when <html data-style="glass">.
+   Printed sheets and certificates stay plain white (see the end of the file).
+================================================================= */
+:root[data-style="glass"]{
+  --accent:#2F6BF2; --accent-ink:#fff; --accent-soft:rgba(47,107,242,.14);
+  --income:#2F6BF2; --bal:#7C5CF0; --spend:#F08A3C; --good:#178A4C; --bad:#C2333B; --gold:#F2B441;
+  --ink:#121A3A; --muted:#566086; --line:rgba(255,255,255,.55); --hair:rgba(18,26,58,.09);
+  --bg:#1B347E; --bg2:rgba(18,26,58,.08);
+  --surface:rgba(238,242,255,.74); --surface2:rgba(255,255,255,.55);
+  --glass-blur:blur(22px) saturate(1.5);
+  --side:rgba(10,20,58,.55); --side-ink:#EEF2FF; --side-muted:#B9C5EE; --side-hover:rgba(255,255,255,.10);
+  --shadow:0 1px 0 rgba(255,255,255,.6) inset, 0 18px 40px -18px rgba(8,16,50,.45);
+  --shadow-hi:0 1px 0 rgba(255,255,255,.7) inset, 0 26px 56px -20px rgba(8,16,50,.55);
+  --r-l:28px; --r-m:16px; --r-s:12px; --pad:24px; --gap:20px;
+  --font:"Plus Jakarta Sans","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+}
+:root[data-style="glass"][data-theme="dark"]{
+  --ink:#EEF2FF; --muted:#AAB6E0; --line:rgba(255,255,255,.12); --hair:rgba(255,255,255,.08);
+  --bg:#060C26; --bg2:rgba(255,255,255,.08);
+  --surface:rgba(22,34,82,.62); --surface2:rgba(255,255,255,.07);
+  --income:#6E9BFF; --accent:#4D84FF; --good:#4FD08A; --bad:#FF7C84;
+  --shadow:0 1px 0 rgba(255,255,255,.06) inset, 0 18px 40px -18px rgba(0,0,0,.7);
+  --shadow-hi:0 1px 0 rgba(255,255,255,.08) inset, 0 26px 56px -20px rgba(0,0,0,.8);
+}
+@media (prefers-color-scheme: dark){
+  :root[data-style="glass"][data-theme="auto"]{
+    --ink:#EEF2FF; --muted:#AAB6E0; --line:rgba(255,255,255,.12); --hair:rgba(255,255,255,.08);
+    --bg:#060C26; --bg2:rgba(255,255,255,.08);
+    --surface:rgba(22,34,82,.62); --surface2:rgba(255,255,255,.07);
+    --income:#6E9BFF; --accent:#4D84FF; --good:#4FD08A; --bad:#FF7C84;
+    --shadow:0 1px 0 rgba(255,255,255,.06) inset, 0 18px 40px -18px rgba(0,0,0,.7);
+  }
+}
+
+/* ---- page: deep blue with two soft lights ---- */
+:root[data-style="glass"] body{background:transparent}
+:root[data-style="glass"]{
+  min-height:100%;
+  background:
+    radial-gradient(900px 600px at 85% 8%, rgba(120,150,255,.55), transparent 60%),
+    radial-gradient(800px 700px at 10% 95%, rgba(90,120,230,.45), transparent 60%),
+    linear-gradient(160deg, #0E1B4D 0%, #22409A 55%, #3A63C9 100%);
+  background-attachment:fixed;
+}
+:root[data-style="glass"] body{letter-spacing:-.005em}
+:root[data-style="glass"] .filters, :root[data-style="glass"] .main{background:transparent}
+:root[data-style="glass"][data-theme="dark"]{
+  background:radial-gradient(900px 600px at 85% 8%, rgba(60,90,220,.35), transparent 60%),
+             radial-gradient(800px 700px at 10% 95%, rgba(40,70,190,.3), transparent 60%), linear-gradient(160deg,#040820,#0B1645 60%,#132565);
+  background-attachment:fixed;
+}
+
+/* ---- the frosted surface used everywhere ---- */
+:root[data-style="glass"] .card,
+:root[data-style="glass"] .fig,
+:root[data-style="glass"] .hero,
+:root[data-style="glass"] .fbar,
+:root[data-style="glass"] .drawer{
+  background:var(--surface); -webkit-backdrop-filter:var(--glass-blur); backdrop-filter:var(--glass-blur);
+  border:1px solid var(--line); box-shadow:var(--shadow);
+}
+:root[data-style="glass"] .card, :root[data-style="glass"] .fig, :root[data-style="glass"] .hero{border-radius:var(--r-l)}
+:root[data-style="glass"] .card:hover, :root[data-style="glass"] .fig:hover{box-shadow:var(--shadow-hi)}
+:root[data-style="glass"] .card h3{font-size:1.08rem;font-weight:800;letter-spacing:-.015em}
+:root[data-style="glass"] .card .note, :root[data-style="glass"] .panel-head p{color:var(--muted)}
+
+/* ---- sidebar: a floating glass column ---- */
+:root[data-style="glass"] .shell{gap:0}
+:root[data-style="glass"] aside.side{
+  margin:14px 0 14px 14px; height:calc(100vh - 28px); top:14px; border-radius:30px;
+  background:var(--side); -webkit-backdrop-filter:var(--glass-blur); backdrop-filter:var(--glass-blur);
+  border:1px solid rgba(255,255,255,.14); box-shadow:0 24px 60px -24px rgba(0,0,0,.6);
+}
+:root[data-style="glass"] .mark{border-radius:16px}
+:root[data-style="glass"] .navh{font-size:10.5px;letter-spacing:.16em;opacity:.6}
+:root[data-style="glass"] nav.tabs button{border-radius:999px;padding:10px 14px;font-weight:600}
+:root[data-style="glass"] nav.tabs button[aria-selected="true"]{
+  background:linear-gradient(180deg,#4F86FF,#2F6BF2); color:#fff;
+  box-shadow:0 10px 24px -10px rgba(47,107,242,.9), inset 0 1px 0 rgba(255,255,255,.35);
+}
+:root[data-style="glass"] nav.tabs button[aria-selected="true"] svg.i{color:#fff}
+:root[data-style="glass"] .side-foot button{border-radius:999px}
+
+/* ---- top bar: one glass pill with round icon buttons ---- */
+:root[data-style="glass"] .topbar{
+  margin:14px 20px 4px; padding:10px 12px 10px 22px; border-radius:999px;
+  background:rgba(10,20,58,.42); -webkit-backdrop-filter:var(--glass-blur); backdrop-filter:var(--glass-blur);
+  border:1px solid rgba(255,255,255,.14); color:#fff;
+}
+:root[data-style="glass"] .topbar h1{font-size:1.35rem;font-weight:800;letter-spacing:-.025em;color:#fff}
+:root[data-style="glass"] .topbar .stamp, :root[data-style="glass"] .topbar .sub{color:#C8D3F5}
+:root[data-style="glass"] .iconbtn{
+  width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.22);color:#fff;
+}
+:root[data-style="glass"] .iconbtn:hover{background:rgba(255,255,255,.2)}
+:root[data-style="glass"] #settingsBtn{background:linear-gradient(180deg,#5B8FFF,#2F6BF2);border-color:transparent;box-shadow:0 8px 20px -8px rgba(47,107,242,.9)}
+:root[data-style="glass"] .user{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.22);color:#fff}
+:root[data-style="glass"] .avatar{background:#F3C7AE;color:#5A2A12;width:36px;height:36px}
+:root[data-style="glass"] .topbar .btn.ghost{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.25);color:#fff;border-radius:999px}
+:root[data-style="glass"] .health-chip{border-radius:999px}
+
+/* ---- filter bar ---- */
+:root[data-style="glass"] .filters{padding:10px 20px}
+:root[data-style="glass"] .fbar{border-radius:24px;padding:12px 18px}
+:root[data-style="glass"] .fgroup > span{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;font-weight:800;color:var(--accent)}
+
+/* ---- inputs: soft wells ---- */
+:root[data-style="glass"] select,
+:root[data-style="glass"] input[type=date], :root[data-style="glass"] input[type=text],
+:root[data-style="glass"] input[type=search], :root[data-style="glass"] input[type=email], :root[data-style="glass"] input[type=password]{
+  background:rgba(255,255,255,.55); border:1px solid rgba(18,26,58,.10); border-radius:14px; min-height:40px;
+}
+:root[data-style="glass"][data-theme="dark"] select, :root[data-style="glass"][data-theme="dark"] input{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12)}
+
+/* ---- segmented control: track + white selected pill (7 days | 30 days | 90 days) ---- */
+:root[data-style="glass"] .seg{background:rgba(18,26,58,.08);border:0;padding:5px;border-radius:18px}
+:root[data-style="glass"] .seg button{border-radius:13px;padding:7px 16px;font-weight:600;color:var(--muted)}
+:root[data-style="glass"] .seg button[aria-pressed="true"]{background:#fff;color:var(--ink);box-shadow:0 2px 8px rgba(18,26,58,.12)}
+:root[data-style="glass"][data-theme="dark"] .seg{background:rgba(255,255,255,.07)}
+:root[data-style="glass"][data-theme="dark"] .seg button[aria-pressed="true"]{background:rgba(255,255,255,.16);color:#fff}
+:root[data-style="glass"] .chip{border-radius:999px;background:rgba(255,255,255,.5);border-color:rgba(18,26,58,.08)}
+:root[data-style="glass"] .chip[aria-pressed="true"]{background:var(--accent);color:#fff;border-color:transparent}
+
+/* ---- buttons ---- */
+:root[data-style="glass"] .btn{border-radius:16px;min-height:44px;padding:10px 20px;background:linear-gradient(180deg,#4F86FF,#2F6BF2);
+  box-shadow:0 12px 26px -12px rgba(47,107,242,.95), inset 0 1px 0 rgba(255,255,255,.3)}
+:root[data-style="glass"] .btn.ghost{background:rgba(255,255,255,.55);color:var(--ink);border:1px solid rgba(255,255,255,.7);box-shadow:none}
+:root[data-style="glass"][data-theme="dark"] .btn.ghost{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.14)}
+
+/* ---- page heading: eyebrow + big title (STORE / ORDERS, Orders) ---- */
+:root[data-style="glass"] main{padding:10px 20px 80px}
+:root[data-style="glass"] .panel-head{margin:18px 4px 18px}
+:root[data-style="glass"] .panel-head h2{font-size:2rem;font-weight:800;letter-spacing:-.035em;color:#fff}
+:root[data-style="glass"] .panel-head p{color:#D3DCF8}
+:root[data-style="glass"] .panel-head::before{content:"KOFHA ERP";display:block;width:100%;order:-1;font-size:11.5px;font-weight:800;letter-spacing:.16em;color:#9DB8FF}
+
+/* ---- KPI tiles: icon tile, big number, % pill ---- */
+:root[data-style="glass"] .figures{gap:var(--gap)}
+:root[data-style="glass"] .fig .ico{width:46px;height:46px;border-radius:14px;background:rgba(255,255,255,.65);color:var(--accent)}
+:root[data-style="glass"] .fig.income .ico{background:rgba(47,107,242,.14)} :root[data-style="glass"] .fig.spend .ico{background:rgba(240,138,60,.16)} :root[data-style="glass"] .fig.bal .ico{background:rgba(124,92,240,.16)}
+:root[data-style="glass"] .fig .lbl{font-weight:700;color:var(--muted)}
+:root[data-style="glass"] .fig .val{font-size:2.15rem;font-weight:800;letter-spacing:-.04em;margin-top:14px;line-height:1.05}
+:root[data-style="glass"] .fig svg.spark{opacity:.95}
+:root[data-style="glass"] .delta{padding:3px 10px;font-size:.92em}
+:root[data-style="glass"] .delta.up{background:rgba(23,138,76,.16);color:var(--good)}
+:root[data-style="glass"] .delta.down{background:rgba(194,51,59,.14);color:var(--bad)}
+:root[data-style="glass"] .pill{background:rgba(47,107,242,.14);color:var(--accent);padding:2px 10px}
+
+/* ---- hero (overview greeting card) ---- */
+:root[data-style="glass"] .hero{padding:28px}
+:root[data-style="glass"] .hero .period{font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+:root[data-style="glass"] .hero .headline{font-size:2.1rem;font-weight:800;letter-spacing:-.04em}
+
+/* ---- tables inside glass ---- */
+:root[data-style="glass"] .tscroll{border-radius:20px}
+:root[data-style="glass"] thead th{background:rgba(255,255,255,.55);font-size:11px;letter-spacing:.09em;text-transform:uppercase;padding-top:13px;padding-bottom:13px}
+:root[data-style="glass"][data-theme="dark"] thead th{background:rgba(255,255,255,.06)}
+:root[data-style="glass"] th, :root[data-style="glass"] td{border-bottom-color:var(--hair)}
+:root[data-style="glass"] tbody tr:hover td{background:rgba(47,107,242,.07)}
+:root[data-style="glass"] tr.total td, :root[data-style="glass"] tr.grand td{background:rgba(47,107,242,.08)}
+
+/* ---- drawer ---- */
+:root[data-style="glass"] .drawer{border-radius:28px 0 0 28px;border-right:0}
+:root[data-style="glass"] .drawer-back{background:rgba(6,12,38,.45);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+
+/* ---- motion: a gentle lift; off when motion is off ---- */
+:root[data-style="glass"] .fig, :root[data-style="glass"] .card{transition:box-shadow .2s ease, transform .2s ease}
+:root[data-style="glass"] .fig:hover{transform:translateY(-3px)}
+:root[data-style="glass"].still .fig:hover{transform:none}
+@media (prefers-reduced-motion: reduce){ :root[data-style="glass"] .fig:hover{transform:none} }
+
+/* ---- browsers without backdrop blur: a solid light card so text stays readable ---- */
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  :root[data-style="glass"]{ --surface:#E9EEFD; --side:#0F1E57 }
+  :root[data-style="glass"][data-theme="dark"]{ --surface:#16224F }
+}
+
+/* ---- phones: floating dark dock at the bottom, active item a blue circle ---- */
+@media (max-width:900px){
+  :root[data-style="glass"] aside.side{
+    margin:0; top:auto; height:auto; left:12px; right:12px; bottom:calc(10px + env(safe-area-inset-bottom,0px));
+    border-radius:34px; padding:8px; background:rgba(14,24,64,.72);
+  }
+  :root[data-style="glass"] nav.tabs{gap:4px}
+  :root[data-style="glass"] nav.tabs button{border-radius:26px;min-width:84px;max-width:96px;flex:0 0 auto;padding:9px 6px;color:#DCE4FF;font-size:11px}
+  :root[data-style="glass"] nav.tabs button span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+  :root[data-style="glass"] nav.tabs button[aria-selected="true"]{border-radius:999px;box-shadow:0 0 0 2px rgba(255,255,255,.25), 0 10px 24px -8px rgba(47,107,242,.95)}
+  :root[data-style="glass"] .topbar{margin:10px 10px 4px;padding:12px 12px 12px 18px;flex-wrap:wrap;border-radius:28px;gap:8px}
+  :root[data-style="glass"] .topbar h1{font-size:1.15rem}
+  :root[data-style="glass"] .iconbtn{width:40px;height:40px}
+  :root[data-style="glass"] .filters{padding:8px 10px}
+  :root[data-style="glass"] main{padding:8px 10px 120px}
+  :root[data-style="glass"] .panel-head h2{font-size:1.7rem}
+  :root[data-style="glass"] .fig .val{font-size:1.85rem}
+  :root[data-style="glass"]{ --pad:20px; --r-l:26px }
+}
+
+/* ---- printed sheets / certificates: never glass ---- */
+:root[data-style="glass"] .sheet{background:#fff !important;color:#111;-webkit-backdrop-filter:none;backdrop-filter:none;border-radius:12px}
+@media print{
+  :root[data-style="glass"] body{background:#fff !important}
+  :root[data-style="glass"] .card, :root[data-style="glass"] .fig, :root[data-style="glass"] .hero{background:#fff !important;backdrop-filter:none !important;box-shadow:none !important;border-color:#ddd}
+  :root[data-style="glass"] .panel-head h2{color:#000} :root[data-style="glass"] .panel-head::before{display:none}
+}
