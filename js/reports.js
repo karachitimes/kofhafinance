@@ -1,19 +1,89 @@
 /* ----- report library ----- */
-const RL = { list: [], current: null, last: null };
+const RL = { list: [], current: null, last: null, cat: "", q: "", kw: [] };
+/* 10-Dec-2026 Report library by category: search box (every word must match), category chips, recently opened reports.
+   Search words are saved for this login in Supabase (rpt_search_kw_save) and offered again as you type (datalist). */
+const RL_CATS = ["Revenue and billing", "Accounts and statements", "Cash and bank", "Budget", "Payroll and staff", "Government formats", "Checks and suggestions", "Custom reports", "Reference"];
+const rlStore = { get(k, d){ try { const v = localStorage.getItem("kofha_rl_" + k); return v === null ? d : JSON.parse(v); } catch(_) { return d; } },
+                  set(k, v){ try { localStorage.setItem("kofha_rl_" + k, JSON.stringify(v)); } catch(_) {} } };
+RL.cat = rlStore.get("cat", "");
+const rlCat = r => r.category || r.section || "Other";
+const rlCatOrder = c => { const i = RL_CATS.indexOf(c); return i < 0 ? 99 : i; };
+const rlWords = q => String(q || "").toLowerCase().split(/\s+/).filter(Boolean);
+function rlMatch(r, words){
+  if (!words.length) return true;
+  const hay = [r.title, r.description, r.section, rlCat(r), r.id].join(" ").toLowerCase();
+  return words.every(w => hay.includes(w));
+}
+function rlMark(text, words){
+  let s = esc(text);
+  words.filter(w => w.length > 1).forEach(w => { s = s.replace(new RegExp("(" + w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/&/g, "&amp;") + ")", "ig"), "<mark>$1</mark>"); });
+  return s;
+}
+function rlCard(r, words){
+  return `<button type="button" class="rl-card" data-rl="${esc(r.id)}" data-cat="${rlCatOrder(rlCat(r))}">
+    <span class="rl-card-t">${rlMark(r.title, words)}</span>
+    ${r.description ? `<span class="rl-card-d">${rlMark(r.description, words)}</span>` : ""}
+    <span class="rl-card-f"><span class="rl-tag">${esc(r.section && r.section !== rlCat(r) ? r.section : rlCat(r))}</span><span class="rl-go">Open →</span></span></button>`;
+}
 function drawReportList(){
   $("rlList").classList.remove("hidden"); $("rlRun").classList.add("hidden");
-  const secs = [...new Set(RL.list.map(r => r.section))];
-  $("rlCards").innerHTML = secs.map(s => `<div class="rl-sec">${esc(s)}</div><div class="rl-grid">` +
-    RL.list.filter(r => r.section === s).map(r => `<div class="rl-card"><h3>${esc(r.title)}</h3><p>${esc(r.description || "")}</p>
-      ${r.source ? `<small>Matches: ${esc(r.source)}</small>` : ""}<div><button class="btn" type="button" data-rl="${esc(r.id)}">Run</button></div></div>`).join("") + `</div>`).join("") ||
-    `<p class="empty">No reports yet. Run 12_report_library.sql in Supabase.</p>`;
+  const words = rlWords(RL.q);
+  const cats = [...new Set(RL.list.map(rlCat))].sort((a, b) => rlCatOrder(a) - rlCatOrder(b) || a.localeCompare(b));
+  if (RL.cat && !cats.includes(RL.cat)) RL.cat = "";
+  const hits = RL.list.filter(r => rlMatch(r, words));
+  const count = c => hits.filter(r => rlCat(r) === c).length;
+  $("rlChips").innerHTML = [`<button type="button" role="tab" class="rl-chip${RL.cat ? "" : " on"}" data-cat-pick="" aria-selected="${!RL.cat}">All <b>${hits.length}</b></button>`]
+    .concat(cats.map(c => `<button type="button" role="tab" class="rl-chip${RL.cat === c ? " on" : ""}${count(c) ? "" : " zero"}" data-cat-pick="${esc(c)}" data-cat="${rlCatOrder(c)}" aria-selected="${RL.cat === c}"><i></i>${esc(c)} <b>${count(c)}</b></button>`)).join("");
+  $("rlCount").textContent = `${RL.list.length} reports in ${cats.length} categories. Search, or pick a category.`;
+  // recently opened (only on the plain list)
+  const recent = rlStore.get("recent", []).map(id => RL.list.find(r => r.id === id)).filter(Boolean).slice(0, 6);
+  $("rlRecent").innerHTML = (!words.length && !RL.cat && recent.length) ? `<div class="rl-sec"><span>Recently opened</span></div><div class="rl-recent">` +
+    recent.map(r => `<button type="button" class="rl-pill" data-rl="${esc(r.id)}" data-cat="${rlCatOrder(rlCat(r))}"><i></i>${esc(r.title)}</button>`).join("") + `</div>` : "";
+  const show = cats.filter(c => !RL.cat || c === RL.cat).map(c => ({ c, rows: hits.filter(r => rlCat(r) === c) })).filter(g => g.rows.length);
+  $("rlCards").innerHTML = show.map(g => `<div class="rl-sec" data-cat="${rlCatOrder(g.c)}"><i></i><span>${esc(g.c)}</span><small>${g.rows.length}</small></div><div class="rl-grid">` +
+      g.rows.map(r => rlCard(r, words)).join("") + `</div>`).join("") ||
+    (RL.list.length ? `<p class="empty">No report matches “${esc(RL.q)}”${RL.cat ? " in " + esc(RL.cat) : ""}. Try fewer or other words${RL.cat ? ", or pick All" : ""}.</p>`
+                    : `<p class="empty">No reports yet.</p>`);
+  if (!RL.kwLoaded) { RL.kwLoaded = true; rlLoadKw(); } else rlFillKw();
 }
-$("rlCards").addEventListener("click", e => { const b = e.target.closest("[data-rl]"); if (b) openReport(b.dataset.rl); });
+// saved search words (this login) + report titles for autofill
+function rlFillKw(){
+  const seen = new Set(), opts = [];
+  RL.kw.concat(RL.list.map(r => r.title)).forEach(v => { const k = String(v || "").toLowerCase(); if (k && !seen.has(k)) { seen.add(k); opts.push(v); } });
+  $("rlKw").innerHTML = opts.slice(0, 200).map(v => `<option value="${esc(v)}"></option>`).join("");
+}
+async function rlLoadKw(){ try { const k = await rpc("rpt_search_kw_list"); RL.kw = Array.isArray(k) ? k : []; rlFillKw(); } catch(_) {} }
+let RL_KW_TIMER = null, RL_KW_LAST = "";
+function rlSaveKw(now){
+  clearTimeout(RL_KW_TIMER);
+  const q = String(RL.q || "").trim().toLowerCase();
+  const go = () => { if (q.length < 2 || q === RL_KW_LAST || RL.list.some(r => r.title.toLowerCase() === q)) return;
+    RL_KW_LAST = q; RL.kw = [q].concat(RL.kw.filter(k => k !== q)); rlFillKw();
+    rpc("rpt_search_kw_save", { p_kw: q }).catch(() => {}); };
+  if (now) go(); else RL_KW_TIMER = setTimeout(go, 2500);
+}
+function rlRemember(id){ rlStore.set("recent", [id].concat(rlStore.get("recent", []).filter(x => x !== id)).slice(0, 8)); }
+$("rlSearch").addEventListener("input", e => {
+  RL.q = e.target.value;
+  const t = RL.list.find(r => r.title.toLowerCase() === RL.q.trim().toLowerCase());   // a title picked from the list opens the report
+  if (t) { e.target.value = ""; RL.q = ""; openReport(t.id); return; }
+  drawReportList(); if (rlWords(RL.q).length) rlSaveKw(false);
+});
+$("rlSearch").addEventListener("keydown", e => {
+  if (e.key === "Enter") { e.preventDefault(); rlSaveKw(true); const first = $("rlCards").querySelector("[data-rl]"); if (first) openReport(first.dataset.rl); }
+  else if (e.key === "Escape") { e.target.value = ""; RL.q = ""; drawReportList(); }
+});
+$("rlChips").addEventListener("click", e => { const b = e.target.closest("[data-cat-pick]"); if (!b) return; RL.cat = b.dataset.catPick; rlStore.set("cat", RL.cat); drawReportList(); });
+document.addEventListener("keydown", e => {
+  if (e.key === "/" && S.tab === "reports" && !RL.current && !/input|textarea|select/i.test((document.activeElement || {}).tagName || "")) { e.preventDefault(); $("rlSearch").focus(); }
+});
+$("rlRecent").addEventListener("click", e => { const b = e.target.closest("[data-rl]"); if (b) openReport(b.dataset.rl); });
+$("rlCards").addEventListener("click", e => { const b = e.target.closest("[data-rl]"); if (b) { if (rlWords(RL.q).length) rlSaveKw(true); openReport(b.dataset.rl); } });
 $("rlBack").addEventListener("click", () => { RL.current = null; drawReportList(); });
 $("rlPrint").addEventListener("click", () => window.print());
 function paramList(r){ return (r.params || []).map(p => typeof p === "string" ? { key:p, type:p } : p); }
 function openReport(id, preset){
-  const r = RL.list.find(x => x.id === id); if (!r) return; RL.current = r;
+  const r = RL.list.find(x => x.id === id); if (!r) return; RL.current = r; rlRemember(r.id);
   $("rlList").classList.add("hidden"); $("rlRun").classList.remove("hidden");
   $("rlTitle").textContent = r.title; $("rlDesc").textContent = r.description || "";
   const fys = (S.meta.fiscal_years || []);
@@ -44,7 +114,9 @@ function openReport(id, preset){
         <div class="lvl-row"><span class="lvl-chips" data-lvl="${esc(p.key)}" data-kind="multi" data-empty="${esc(p.empty || "none")}"></span><select data-lvladd="${esc(p.key)}"><option value="">+ add…</option>${ops.map(o => `<option value="${esc(o.value)}">${esc(o.label ?? o.value)}</option>`).join("")}</select></div></div>`; }
     if (p.type === "cheques") return `<label>${esc(p.label || "Cheques")}<span class="chqrow"><input type="text" data-p="${esc(p.key)}" value="${esc(p.default ?? "")}" placeholder="e.g. B566419-B566435, B566440" autocomplete="off"><button class="btn ghost" type="button" data-chqpick="${esc(p.key)}">Pick</button></span></label>`;
     const num = /^-?[\d.,]+$/.test(String(p.default ?? ""));
-    return `<label>${esc(p.label || p.key)}<input type="text" ${num ? 'inputmode="decimal"' : ""} data-p="${esc(p.key)}" value="${esc(p.default ?? "")}"></label>`;
+    // words saved earlier for this login (e.g. the All reports search) are offered as you type
+    const sug = Array.isArray(p.suggest) && p.suggest.length ? `<datalist id="rlSug_${esc(p.key)}">${p.suggest.map(v => `<option value="${esc(v)}"></option>`).join("")}</datalist>` : "";
+    return `<label>${esc(p.label || p.key)}<input type="text" ${num ? 'inputmode="decimal"' : ""} ${sug ? `list="rlSug_${esc(p.key)}" autocomplete="off"` : ""} data-p="${esc(p.key)}" value="${esc(p.default ?? "")}">${sug}</label>`;
   }).join("");
   // inputs handed over (e.g. from an Ask KoFHA answer)
   if (preset) document.querySelectorAll("#rlParams [data-p]").forEach(el => { const v = preset[el.dataset.p]; if (v !== undefined && v !== null && v !== "") el.value = String(v); });
