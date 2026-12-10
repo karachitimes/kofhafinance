@@ -270,7 +270,15 @@
 
       <section class="panel" id="p-reports" role="tabpanel">
         <div id="rlList">
-          <div class="panel-head"><div><h2>Report library</h2><p>Ready-made reports built from your Power Pivot measures and RPT sheets. Choose one and press Run. New reports added by the finance office appear here automatically.</p></div></div>
+          <div class="panel-head"><div><h2>Report library</h2><p id="rlCount">Every report by category. Search, or pick a category.</p></div></div>
+          <div class="rl-find">
+            <label class="rl-search"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+              <input type="search" id="rlSearch" list="rlKw" autocomplete="off" enterkeyhint="search" placeholder="Search reports, e.g. bank, revenue, CPF, dues" aria-label="Search reports">
+              <kbd class="rl-kbd" aria-hidden="true">/</kbd></label>
+            <datalist id="rlKw"></datalist>
+            <div class="rl-chips" id="rlChips" role="tablist" aria-label="Report categories"></div>
+          </div>
+          <div id="rlRecent"></div>
           <div id="rlCards"></div>
         </div>
         <div id="rlRun" class="rl-run hidden">
