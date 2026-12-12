@@ -215,10 +215,11 @@
                 <label class="inline"><input type="checkbox" id="rmCompare" checked> Compare with the same period last year</label>
               </div>
               <div class="rm-row">
-                <label>Only rows containing<input type="search" id="rmOnly" placeholder="optional, e.g. A012 or Water"></label>
                 <label>Rows<select id="rmLimit"><option value="25">Largest 25</option><option value="100">Largest 100</option><option value="500">All</option></select></label>
               </div></div>
           </div>
+          <div class="card rm-step"><h3><span class="n">4</span>Only some rows? <small class="note">(optional)</small></h3><p class="note">Keep only rows where a column is, contains or is not a value, e.g. Paid from is Revenue - recoup pending.</p>
+            <div id="rmFilters"></div><div class="rm-row"><button type="button" class="btn ghost" id="rmAddFilter">+ filter</button></div></div>
           <div class="rm-go"><button class="btn" type="button" id="rmRun">Make report</button><span class="rm-summary" id="rmSummary"></span></div>
         </div>
 
@@ -606,6 +607,7 @@
 <script src="js/exec.js"></script>
 <script src="js/modules.js"></script>
 <script src="js/designer.js"></script>
+<script src="js/rm-coa.js"></script>
 <script src="js/reports.js"></script>
 <script src="js/report-plus.js"></script>
 <script src="js/salary-billing.js"></script>
