@@ -381,9 +381,11 @@ const RM_TOPICS = [
     groups:[["Pay to","Paid to"],["Account","Account head"],["Report line","Expenditure line"],["Function code","Function / object code"],["Bank","Bank account"]] },
   { id:"rec", label:"Receipts (money received)", ds:"Ledger", measures:[["Receipts","Receipts"]],
     groups:[["Account","Account head"],["Tenant","Tenant"],["Report line","Income line"],["Bank","Bank account"]] },
+  { id:"bexp", label:"Budget expenditure", ds:"Ledger", measures:[["Budget expenditure","Budget expenditure"]], defaultRows:["Function code","Paid from"],
+    groups:[["Function code","Function / object code"],["Paid from","Paid from"],["Expense class","Expense class (ERE / Non-ERE)"],["Account","Account head"]] },
   { id:"bill", label:"Bills issued", ds:"billing_issued", measures:[["Total Payable","Total payable"],["Amount","Bill amount"],["Surcharge","Surcharge"],["Arrears","Arrears"],["TotalUnits","Units"]],
     groups:[["Bill Type","Bill type"],["Customer Name","Customer"],["Unit Type","Unit type"]] },
-  { id:"budget", label:"Budget", ds:"budget_txn", measures:[["Amount","Amount"]], noPeriod:true, fyCol:"FY",
+  { id:"budget", label:"Budget allocation", ds:"budget_txn", measures:[["Amount","Amount"]], noPeriod:true, fyCol:"FY",
     groups:[["FunctionID","Function / object code"],["BudgetType","Budget type"],["FY","Financial year"]] },
   { id:"rel", label:"Releases", ds:"release_txn", measures:[["ReleaseAmount","Amount released"]], noPeriod:true, fyCol:"FY",
     groups:[["FunctionID","Function / object code"],["Quarter","Quarter"],["ReleaseType","Release type"],["FY","Financial year"]] },
@@ -394,9 +396,29 @@ const RM_TOPICS = [
 ];
 const RM_PERIODS = [["this_month","This month"],["last_month","Last month"],["this_quarter","This quarter"],["last_quarter","Last quarter"],
   ["fytd","This year to date"],["last_fy","Last financial year"],["top","Same as the top filter"],["custom","Choose dates"]];
-const RM = { topic:"exp", measure:null, rows:[], period:"fytd", formats:[], saved:[], savedRemote:true, last:null, millions:false };
+const RM = { topic:"exp", measure:null, rows:[], filters:[], ledgerCols:null, period:"fytd", formats:[], saved:[], savedRemote:true, last:null, millions:false };
 
 function rmTopic(){ return RM_TOPICS.find(t => t.id === RM.topic) || RM_TOPICS[0]; }
+// Ledger topics list every text column of the Ledger dataset (COA columns included); friendly labels kept where the topic had one
+function rmGroupsOf(T){
+  if (T.ds !== "Ledger" || !RM.ledgerCols) return T.groups;
+  const lab = Object.fromEntries(T.groups);
+  return rmLedgerGroups(RM.ledgerCols, T.id).map(g => [g[0], lab[g[0]] || g[0]]);
+}
+async function rmLoadCols(){
+  if (RM.ledgerCols) return;
+  try { const d = await rpc("rpt_datasets"); const L = (d || []).find(x => x.dataset === "Ledger");
+    if (L && (L.columns || []).length) { RM.ledgerCols = L.columns; rmDraw(); } } catch(e){ /* keep the fixed lists */ }
+}
+const RM_OPS = [["equals","is"],["contains","contains"],["not_equals","is not"]];
+function rmDrawFilters(T){
+  const G = rmGroupsOf(T);
+  $("rmFilters").innerHTML = RM.filters.map((f, i) => `<div class="rm-filter" data-fi="${i}">
+    <select data-ff="col" aria-label="Column">${G.map(g => `<option value="${esc(g[0])}" ${g[0] === f.col ? "selected" : ""}>${esc(g[1])}</option>`).join("")}</select>
+    <select data-ff="op" aria-label="Condition">${RM_OPS.map(o => `<option value="${o[0]}" ${o[0] === f.op ? "selected" : ""}>${o[1]}</option>`).join("")}</select>
+    <input type="search" data-ff="value" value="${esc(f.value || "")}" placeholder="value, e.g. A012" aria-label="Value">
+    <button type="button" class="btn ghost" data-fdel="${i}" aria-label="Remove filter">\u00d7</button></div>`).join("");
+}
 function fyStartOf(d){ const y = d.getMonth() >= 6 ? d.getFullYear() : d.getFullYear() - 1; return new Date(y, 6, 1); }
 // a period choice -> real dates (worked out on the day the report is run)
 function rmDates(mode, from, to){
@@ -513,18 +535,20 @@ function rmMaxRows(){ return /^f:/.test($("rmTime").value) ? 2 : 3; }
 function rmDraw(){
   const T = rmTopic();
   if (!RM.measure || !T.measures.some(m => m[0] === RM.measure)) RM.measure = T.measures[0][0];
-  RM.rows = (RM.rows || []).filter(r => T.groups.some(g => g[0] === r));
-  if (!RM.rows.length) RM.rows = [T.groups[0][0]];
+  const G = rmGroupsOf(T);
+  RM.rows = (RM.rows || []).filter(r => G.some(g => g[0] === r));
+  if (!RM.rows.length) { RM.rows = (T.defaultRows || []).filter(r => G.some(g => g[0] === r)); if (!RM.rows.length) RM.rows = [G[0][0]]; }
+  RM.filters = RM.filters.filter(f => G.some(g => g[0] === f.col));
   // columns: a total, a time breakdown, or any other field across the page
   const keep = $("rmTime").value;
   const colOpts = [["", "One column (total)"], ["month", "Month by month"], ["quarter", "Quarter by quarter"], ["fy", "Year by year"]]
-    .concat(T.groups.filter(g => !RM.rows.includes(g[0])).map(g => ["f:" + g[0], g[1] + " across the page"]));
+    .concat(G.filter(g => !RM.rows.includes(g[0])).map(g => ["f:" + g[0], g[1] + " across the page"]));
   $("rmTime").innerHTML = colOpts.map(o => `<option value="${esc(o[0])}">${esc(o[1])}</option>`).join("");
   $("rmTime").value = colOpts.some(o => o[0] === keep) ? keep : "";
   if (RM.rows.length > rmMaxRows()) RM.rows = RM.rows.slice(0, rmMaxRows());
   $("rmTopics").innerHTML = RM_TOPICS.map(t => `<button type="button" class="chip" data-topic="${t.id}" aria-pressed="${t.id === RM.topic}">${esc(t.label)}</button>`).join("");
   $("rmMeasureRow").innerHTML = T.measures.length > 1 ? `<label>Amount to show<select id="rmMeasure">${T.measures.map(m => `<option value="${esc(m[0])}" ${m[0] === RM.measure ? "selected" : ""}>${esc(m[1])}</option>`).join("")}</select></label>` : "";
-  $("rmGroups").innerHTML = T.groups.map(g => { const i = RM.rows.indexOf(g[0]);
+  $("rmGroups").innerHTML = G.map(g => { const i = RM.rows.indexOf(g[0]);
     return `<button type="button" class="chip" data-g="${esc(g[0])}" aria-pressed="${i >= 0}">${i >= 0 ? `<span class="ord">${i + 1}</span>` : ""}${esc(g[1])}</button>`; }).join("");
   $("rmPeriods").innerHTML = RM_PERIODS.map(p => `<button type="button" class="chip" data-per="${p[0]}" aria-pressed="${p[0] === RM.period}">${esc(p[1])}</button>`).join("");
   $("rmDates").classList.toggle("hidden", RM.period !== "custom");
@@ -532,12 +556,18 @@ function rmDraw(){
   $("rmPeriodNote").textContent = noP ? "Budget and releases are shown for the financial year chosen at the top (Year). To compare years, choose Columns: Year by year, or Show it by Financial year." :
     "Saved reports keep this choice, so \u201cLast month\u201d always means the month before the day you run it.";
   const [f, t] = rmDates(RM.period, $("rmFrom").value, $("rmTo").value);
-  const lab = k => (T.groups.find(g => g[0] === k) || [k, k])[1];
+  rmDrawFilters(T);
+  const lab = k => (G.find(g => g[0] === k) || [k, k])[1];
   const ml = (T.measures.find(m => m[0] === RM.measure) || [])[1];
   const tv = $("rmTime").value;
   $("rmSummary").innerHTML = `<b>${esc(ml)}</b> by ${RM.rows.map(r => `<b>${esc(lab(r))}</b>`).join(", then ")}${tv ? `, ${esc($("rmTime").selectedOptions[0].text.toLowerCase())}` : ""}${noP ? `, FY ${esc(S.fy || "")}` : `, ${esc(periodLabel(RM.period, f, t))}`}${!$("rmCompare").disabled && $("rmCompare").checked ? ", compared with last year" : ""}.`;
 }
 $("rmTopics").addEventListener("click", e => { const b = e.target.closest("[data-topic]"); if (!b) return; RM.topic = b.dataset.topic; RM.measure = null; RM.rows = []; $("rmTime").value = ""; rmDraw(); });
+$("rmAddFilter").addEventListener("click", () => { const G = rmGroupsOf(rmTopic()); RM.filters.push({ col: RM.rows[RM.rows.length - 1] || G[0][0], op:"equals", value:"" }); rmDraw(); });
+$("rmFilters").addEventListener("click", e => { const b = e.target.closest("[data-fdel]"); if (!b) return; RM.filters.splice(+b.dataset.fdel, 1); rmDraw(); });
+$("rmFilters").addEventListener("change", e => { const r = e.target.closest("[data-fi]"), k = e.target.dataset.ff; if (!r || !k) return;
+  RM.filters[+r.dataset.fi][k] = e.target.value; if (k !== "value") rmDraw(); });
+$("rmFilters").addEventListener("input", e => { const r = e.target.closest("[data-fi]"); if (r && e.target.dataset.ff === "value") RM.filters[+r.dataset.fi].value = e.target.value; });
 $("rmGroups").addEventListener("click", e => { const b = e.target.closest("[data-g]"); if (!b) return; const g = b.dataset.g, i = RM.rows.indexOf(g);
   if (i >= 0) { if (RM.rows.length > 1) RM.rows.splice(i, 1); }
   else if (RM.rows.length < rmMaxRows()) RM.rows.push(g);
@@ -554,12 +584,12 @@ function rmMode(m){
   if (m === "saved") rmLoadSaved();
 }
 function rmSpec(){ return { type:"maker", topic:RM.topic, measure:RM.measure, rows:[...RM.rows], time:$("rmTime").value, period:RM.period,
-  from:$("rmFrom").value, to:$("rmTo").value, compare:$("rmCompare").checked, only:$("rmOnly").value.trim(), limit:$("rmLimit").value }; }
+  from:$("rmFrom").value, to:$("rmTo").value, compare:$("rmCompare").checked, filters:rmFiltersFrom({ filters:RM.filters }), limit:$("rmLimit").value }; }
 function specRows(sp){ return (sp.rows && sp.rows.length) ? sp.rows : [sp.g1, sp.g2].filter(Boolean); }
 function rmApply(sp){
   RM.topic = sp.topic || "exp"; RM.measure = sp.measure; RM.rows = specRows(sp); RM.period = sp.period || "fytd";
   $("rmFrom").value = sp.from || ""; $("rmTo").value = sp.to || ""; $("rmCompare").checked = sp.compare !== false;
-  $("rmOnly").value = sp.only || ""; $("rmLimit").value = sp.limit || "25";
+  RM.filters = rmFiltersFrom({ filters:sp.filters, only:sp.only, rows:RM.rows }); $("rmLimit").value = sp.limit || "25";
   $("rmTime").value = ""; rmDraw(); $("rmTime").value = sp.time || ""; rmDraw();
 }
 
@@ -569,7 +599,7 @@ async function rmRun(spec, savedName){
   const colField = tv.startsWith("f:") ? tv.slice(2) : null, timeBy = colField ? null : (tv || null);
   const group = rowsF.concat(colField ? [colField] : []).slice(0, 3); const noP = !!T.noPeriod;
   const [f, t] = noP ? [null, null] : rmDates(sp.period, sp.from, sp.to);
-  const filters = sp.only ? [{ col: rowsF[rowsF.length - 1], op:"contains", value: sp.only }] : [];
+  const own = rmFiltersFrom({ filters:sp.filters, only:sp.only, rows:rowsF }), filters = own.slice();
   const topNotes = [];
   const byYear = T.fyCol && (rowsF.includes(T.fyCol) || colField === T.fyCol || timeBy === "fy");
   if (T.fyCol && !byYear && S.fy) filters.push({ col:T.fyCol, op:"equals", value:S.fy });
@@ -586,7 +616,7 @@ async function rmRun(spec, savedName){
     const ask = (a, b) => rpc("rpt_analyze", { p_dataset:T.ds, p_group:group, p_time: timeBy, p_measure: sp.measure, p_agg:"sum",
       p_from:a, p_to:b, p_filters:filters.length ? filters : null, p_limit:5000, p_order: across ? "name" : "value_desc" });
     const [r, rp] = await Promise.all([ask(f, t), compare ? ask(shiftYear(f, -1), shiftYear(t, -1)) : Promise.resolve(null)]);
-    const label = k => (T.groups.find(g => g[0] === k) || [k, k])[1];
+    const G = rmGroupsOf(T), label = k => (G.find(g => g[0] === k) || [k, k])[1];
     const ml = (T.measures.find(m => m[0] === sp.measure) || [sp.measure, sp.measure])[1];
     const nRow = rowsF.length;
     const val = v => (v === null || v === undefined || v === "(blank)") ? "(not given)" : String(v);
@@ -637,9 +667,11 @@ async function rmRun(spec, savedName){
     rows.push(line("Grand total", keys, "grand"));
     const notes = [];
     if (topNotes.length) notes.push("Filtered by the top bar: " + topNotes.join("; ") + ".");
-    if (sp.only) notes.push(`Only rows whose ${label(rowsF[rowsF.length - 1]).toLowerCase()} contains "${sp.only}".`);
+    const opw = { equals:"is", contains:"contains", not_equals:"is not" };
+    own.forEach(x => notes.push(`Only rows where ${label(x.col).toLowerCase()} ${opw[x.op]} "${x.value}".`));
+    rmRuleNotes(sp, T.id).forEach(x => notes.push(x));
     if (r.truncated) notes.push("The engine returned the largest groups only; narrow the choice to see everything.");
-    if (["exp","inc","pay","rec"].includes(T.id)) notes.push("Source: general ledger (cashbook entries with their account heads).");
+    if (T.ds === "Ledger") notes.push("Source: general ledger (cashbook entries with their account heads).");
     const d = { title: savedName || `${ml} by ${rowsF.map(label).join(" and ")}${colField ? `, ${label(colField)} across the page` : ""}`,
       subtitle: noP ? (T.fyCol && !byYear ? "Financial year " + S.fy + " (the year chosen at the top)" : "All financial years, year by year") : periodLabel(sp.period, f, t), columns: cols, rows, notes, spec: sp };
     rmRenderSheet(d); $("rmOut").scrollIntoView({ behavior:"smooth", block:"start" });
@@ -725,6 +757,7 @@ $("rmSave").addEventListener("click", () => { if (RM.last && RM.last.spec) rmSav
 function initMaker(d){
   RM.formats = (d && d.list) || [];
   if (!$("rmTopics").children.length) { rmFmtPeriodFill(); rmDraw(); }
+  rmLoadCols();
   rmDrawFormats();
 }
 
