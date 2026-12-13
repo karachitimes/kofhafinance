@@ -200,8 +200,9 @@ const MODULES = {
         figure("bal", "Revised budget", t.revised, `supplementary ${money(t.supplementary)}, re-appropriation ${money(Number(t.reapp_in||0) + Number(t.reapp_out||0))}, surrender ${money(t.surrender)}`, "scale") +
         figure("income", "Released", t.released, t.revised ? `${pct(t.released / t.revised)} of the revised budget` : "", "up") +
         figure("spend", "Actual spending", t.actual, t.used_pct !== null && t.used_pct !== undefined ? `${Number(t.used_pct).toFixed(1)}% of the revised budget` : "", "wallet") +
+        figure("spend", "Recoup balance", t.recoup_balance, "Revenue payments tagged Recoup, not yet recouped (Status empty)", "wallet") +
         figure("spend", "Open commitments", t.open_commitments, "remaining on open POs and contracts", "coins") +
-        figure(Number(t.available_after_commitments) < 0 ? "spend" : "bal", "Available after commitments", t.available_after_commitments, "revised budget − actual − open commitments", "shield");
+        figure(Number(t.available_after_commitments) < 0 ? "spend" : "bal", "Available after commitments", t.available_after_commitments, "revised budget − actual − recoup balance − open commitments", "shield");
       countUp("#bmFigures");
       const F = d.functions || [];
       const fname = x => `<strong>${esc(x.function_id)}</strong> ${esc(x.func_name)} <span class="pill">${esc(x.func_group || "")}</span>`;
@@ -219,9 +220,9 @@ const MODULES = {
       const MV = d.movements || [];
       $("bmMoves").innerHTML = tableHtml(["Date","Function","Type","Amount","Authority"],
         MV.map(m => `<tr><td>${fmtDate(m.date)}</td><td>${esc(m.function_id)}</td><td>${esc(m.type)}</td><td class="${m.amount < 0 ? "neg" : ""}">${money(m.amount)}</td><td class="txt">${esc(m.authority || "")}<br><small class="mini">${esc([m.sanction, m.reference].filter(Boolean).join(", "))}</small></td></tr>`));
-      EXPORTS.bm = [["Function","Name","Group","Original","Supplementary","Re-app in","Re-app out","Surrender","Revised","Q1 released","Q2 released","Q3 released","Q4 released","Released","Actual","Open commitments","Available after commitments"]]
+      EXPORTS.bm = [["Function","Name","Group","Original","Supplementary","Re-app in","Re-app out","Surrender","Revised","Q1 released","Q2 released","Q3 released","Q4 released","Released","Actual","Recoup balance","Open commitments","Available after commitments"]]
         .concat(F.map(x => [x.function_id, x.func_name, x.func_group, x.original, x.supplementary, x.reapp_in, x.reapp_out, x.surrender, x.revised,
-          ...["Q1","Q2","Q3","Q4"].map(q => ((x.by_quarter || {})[q] || {}).released), x.released, x.actual, x.open_commitments, x.available_after_commitments]));
+          ...["Q1","Q2","Q3","Q4"].map(q => ((x.by_quarter || {})[q] || {}).released), x.released, x.actual, x.recoup_balance, x.open_commitments, x.available_after_commitments]));
     } },
   payroll: {
     key: () => "register", load: async () => { const [list, sum] = await Promise.all([rpc("rpt_payroll_list"), rpc("rpt_payroll", {})]); return { list, sum }; },

@@ -216,8 +216,9 @@ function renderOverview(){
 function renderWatch(){
   const k = S.data.kpi, b = S.data.balances, items = [];
   (S.data.budget || []).forEach(x => {
-    if (Number(x.budget) > 0 && Number(x.actual) > Number(x.budget))
-      items.push(["bad", `${x.function_id} ${x.func_name} has spent ${pct(x.actual / x.budget)} of its budget (${money(x.actual - x.budget, {rs:true})} over).`]);
+    const f = budFig(x);
+    if (f.over)
+      items.push(["bad", `${x.function_id} ${x.func_name} is over its budget by ${money(f.overBy, {rs:true})} (Assignment ${money(f.act, {rs:true})}${f.rb ? ` + recoup balance ${money(f.rb, {rs:true})}` : ""}).`]);
   });
   if (k.surplus < 0) items.push(["bad", `Spending is higher than income by ${money(-k.surplus, {rs:true})} in this period.`]);
   if (k.grant_dependency > 0.5) items.push(["warn", `${pct(k.grant_dependency)} of income is the federal grant.`]);
@@ -288,22 +289,22 @@ $("ieTable").addEventListener("keydown", e => { if (e.key === "Enter") { const t
 let budRows = [];
 function renderBudget(){
   const rows = S.data.budget || [], p = S.data.period;
-  $("budNote").textContent = `Budget and releases for ${p.fy}. Actual spending from ${fmtDate(p.from)} to ${fmtDate(p.to)}. Select a function to see its entries.`;
-  let tb = 0, tr = 0, ta = 0;
-  budRows = [["Function", "Name", "Budget", "Released", "Actual", "Available", "Used %"]];
-  let h = `<thead><tr><th>Function</th><th>Budget</th><th>Released</th><th>Actual</th><th>Available</th><th>Used</th></tr></thead><tbody>`;
+  $("budNote").textContent = `Budget and releases for ${p.fy}. Actual = paid from the Assignment account; Recoup balance = Revenue payments tagged Recoup not yet recouped; Available deducts both. ${fmtDate(p.from)} to ${fmtDate(p.to)}. Select a function to see its entries.`;
+  let tb = 0, tr = 0, ta = 0, trb = 0;
+  budRows = [["Function", "Name", "Budget", "Released", "Actual (Assignment)", "Recoup balance", "Available", "Used %"]];
+  let h = `<thead><tr><th>Function</th><th>Budget</th><th>Released</th><th>Actual</th><th>Recoup balance</th><th>Available</th><th>Used</th></tr></thead><tbody>`;
   rows.forEach(x => {
-    const bdg = Number(x.budget), rel = Number(x.released), act = Number(x.actual), used = bdg ? act / bdg : null;
-    tb += bdg; tr += rel; ta += act;
+    const f = budFig(x), used = f.used;
+    tb += f.bdg; tr += f.rel; ta += f.act; trb += f.rb;
     const w = used === null ? 0 : Math.min(used, 1.5) * 60;
     h += `<tr class="click" data-fn="${esc(x.function_id)}" tabindex="0"><td><strong>${esc(x.function_id)}</strong> ${esc(x.func_name)} <span class="pill">${esc(x.func_group || "")}</span></td>
-      <td>${money(bdg)}</td><td>${money(rel)}</td><td>${money(act)}</td><td class="${bdg - act < 0 ? "neg" : ""}">${money(bdg - act)}</td>
-      <td>${pct(used)}<span class="bar${used > 1 ? " over" : ""}" style="width:${w}px"></span></td></tr>`;
-    budRows.push([x.function_id, x.func_name, bdg, rel, act, bdg - act, used === null ? "" : (used*100).toFixed(1) + "%"]);
+      <td>${money(f.bdg)}</td><td>${money(f.rel)}</td><td>${money(f.act)}</td><td>${money(f.rb)}</td><td class="${f.avail < 0 ? "neg" : ""}">${money(f.avail)}</td>
+      <td>${pct(used)}<span class="bar${f.over ? " over" : ""}" style="width:${w}px"></span></td></tr>`;
+    budRows.push([x.function_id, x.func_name, f.bdg, f.rel, f.act, f.rb, f.avail, used === null ? "" : (used*100).toFixed(1) + "%"]);
   });
-  const tu = tb ? ta / tb : null;
-  h += `<tr class="grand"><td>Total</td><td>${money(tb)}</td><td>${money(tr)}</td><td>${money(ta)}</td><td class="${tb - ta < 0 ? "neg" : ""}">${money(tb - ta)}</td><td>${pct(tu)}</td></tr>`;
-  budRows.push(["Total", "", tb, tr, ta, tb - ta, tu === null ? "" : (tu*100).toFixed(1) + "%"]);
+  const tu = tb ? ta / tb : null, tav = tb - ta - trb;
+  h += `<tr class="grand"><td>Total</td><td>${money(tb)}</td><td>${money(tr)}</td><td>${money(ta)}</td><td>${money(trb)}</td><td class="${tav < 0 ? "neg" : ""}">${money(tav)}</td><td>${pct(tu)}</td></tr>`;
+  budRows.push(["Total", "", tb, tr, ta, trb, tav, tu === null ? "" : (tu*100).toFixed(1) + "%"]);
   $("budTable").innerHTML = rows.length ? h + "</tbody>" : `<tbody><tr><td class="empty">No budget entered for ${esc(p.fy)}.</td></tr></tbody>`;
   drawChart("chBudget", {
     type:"bar",

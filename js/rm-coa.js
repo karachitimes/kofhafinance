@@ -7,10 +7,10 @@
   const PREF_INCOME = ["Tenant", "Revenue Group", "Revenue Heads", "Expense class", "Bank", "Account", "Parent Group",
     "Sub Head1", "Sub Head2", "Sub Head3", "CA Line", "Govt Line", "Function group", "Tag (Bill No. Engg.)", "Pay to"];
   const OPS = ["equals", "contains", "not_equals"];
-  const RULE = "Budget rule: an expense counts as budget only if its account has a Function code, and it was paid from " +
-    "the Assignment account, or from the Revenue account with tag Recoup. \"Revenue - recoup pending\" is a net for the period: " +
-    "Revenue spending tagged Recoup minus the recoups booked in the same dates (it is not the running balance still owed); " +
-    "Non Recoup and untagged Revenue lines are not budget.";
+  const RULE = "Budget rule: an expense counts for the budget only if its account has a Function code, and then by bank and tag. " +
+    "Spent from Assignment = paid from the Assignment account (recoup reimbursements included). " +
+    "Recoup balance = paid from the Revenue account, tagged Recoup, and not yet recouped (Status empty), at the amount paid. " +
+    "Revenue lines tagged Recoup that already have a Status are not counted again; Non Recoup and untagged Revenue lines are not budget.";
 
   // [name, label] pairs for the "Rows" picker of a Ledger topic.
   function rmLedgerGroups(columns, topicId) {
