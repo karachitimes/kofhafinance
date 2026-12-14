@@ -170,6 +170,14 @@ tr.total td{font-weight:800}
 tr.grand td{font-weight:800;background:var(--accent-soft)}
 tr.click{cursor:pointer} tr.click:hover td{background:color-mix(in srgb, var(--accent) 8%, transparent)}
 td.txt{text-align:left;white-space:normal;min-width:220px}
+/* phone: a table is only as wide as its columns need (no 640px floor), long first-column text wraps,
+   so short tables (e.g. the E-AAA accounting entry: head / Dr / Cr) fit the screen and wide ones still scroll */
+@media (max-width:700px){
+  table{min-width:0}
+  th,td{padding:8px 10px}
+  th:first-child,td:first-child{min-width:110px;max-width:52vw;overflow-wrap:anywhere}
+  td.txt{min-width:130px;max-width:62vw;overflow-wrap:anywhere}
+}
 .bar{display:inline-block;height:8px;border-radius:4px;background:var(--income);vertical-align:middle;margin-left:10px}
 .bar.over{background:var(--bad)}
 .pill{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:700;background:var(--accent-soft);color:var(--ink)}
