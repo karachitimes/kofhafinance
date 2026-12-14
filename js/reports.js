@@ -121,6 +121,7 @@ function openReport(id, preset){
   // inputs handed over (e.g. from an Ask KoFHA answer)
   if (preset) document.querySelectorAll("#rlParams [data-p]").forEach(el => { const v = preset[el.dataset.p]; if (v !== undefined && v !== null && v !== "") el.value = String(v); });
   document.querySelectorAll("#rlParams [data-lvl]").forEach(el => lvlDraw(el.dataset.lvl));
+  chqPrefetch();
   runReport();
 }
 // open a report from an Ask KoFHA answer with the same period and inputs
@@ -300,7 +301,21 @@ function headRows(cols, snoLabel){
 }
 
 /* cheque picker for "cheques" inputs */
-const CHQ = { key:null, list:[], picked:new Set() };
+const CHQ = { key:null, list:[], picked:new Set(), cache:new Map() };
+/* cheque list for a bank and the top period: fetched once (kept 5 minutes), and fetched in the background as soon as
+   a report with a "cheques" field opens, so the Pick button opens at once on a phone */
+function chqFetch(bank){
+  const k = [bank || "", S.from, S.to].join("|"), hit = CHQ.cache.get(k);
+  if (hit && Date.now() - hit.t < 300000) return hit.p;
+  const pr = rpc("rpt_cheque_list", { p_from:S.from, p_to:S.to, p_bank: bank || null }).then(x => x || []);
+  pr.catch(() => CHQ.cache.delete(k));
+  CHQ.cache.set(k, { t: Date.now(), p: pr });
+  return pr;
+}
+function chqPrefetch(){
+  if (!document.querySelector("#rlParams [data-chqpick]")) return;
+  const b = document.querySelector('#rlParams [data-p="bank"]'); chqFetch(b ? b.value : "").catch(() => {});
+}
 function chqNum(c){ const m = String(c).match(/^(.*?)(\d+)$/); return m ? { pre:m[1].toUpperCase(), n:Number(m[2]) } : null; }
 function chqMatch(chq, spec){
   const c = String(chq || "").trim().toUpperCase(); if (!String(spec || "").trim()) return false;
@@ -334,13 +349,14 @@ async function openChqPicker(key){
   $("chqNote").textContent = `Cheques paid from ${bank || "the budget account"}, ${fmtDate(S.from)} to ${fmtDate(S.to)}. Change Year and Period at the top to see other months.`;
   $("chqFind").value = ""; $("chqList").innerHTML = `<p class="empty" style="padding:14px">Loading cheques…</p>`; $("chqCount").textContent = "";
   const dl = $("chqDlg"); if (dl.showModal) dl.showModal(); else dl.setAttribute("open", "");
-  try { CHQ.list = await rpc("rpt_cheque_list", { p_from:S.from, p_to:S.to, p_bank: bank || null }) || []; }
+  try { CHQ.list = await chqFetch(bank); }
   catch(e){ $("chqList").innerHTML = `<p class="empty" style="padding:14px">${esc(e.message)}</p>`; return; }
   CHQ.picked = new Set(CHQ.list.filter(c => chqMatch(c.chq, inp ? inp.value : "")).map(c => c.chq));
   chqDraw();
 }
 function chqClose(){ const dl = $("chqDlg"); dl.close ? dl.close() : dl.removeAttribute("open"); }
 $("rlParams").addEventListener("click", e => { const b = e.target.closest("[data-chqpick]"); if (b) openChqPicker(b.dataset.chqpick); });
+$("rlParams").addEventListener("change", e => { if (e.target.matches('[data-p="bank"]')) chqPrefetch(); });
 /* "COA levels" input: Chart of Accounts columns picked in order, sent as "Col1|Col2|Col3" */
 function lvlGet(k){ const h = document.querySelector(`#rlParams [data-p="${k}"]`); return h && h.value ? h.value.split("|").filter(Boolean) : []; }
 function lvlSet(k, list){ const h = document.querySelector(`#rlParams [data-p="${k}"]`); if (h) h.value = list.join("|"); lvlDraw(k); runReport(); }
