@@ -3,7 +3,7 @@
 // Own files (page, css, js, icons) are always read from the network first (revalidated), so an upload reaches users
 // on their next open; the cached copy is used only offline. Supabase (data, sign-in) is never touched here:
 // the page keeps its own offline copies of report answers (js/core.js, OFF).
-const VERSION = "kofha-2026-12-13-2";
+const VERSION = "kofha-2026-12-15-1";
 const SHELL = [
   "./KoFHA_Dashboard.html", "./manifest.webmanifest", "./css/app.css", "./css/premium.css", "./css/glass.css",
   "./js/fsm.js", "./js/core.js", "./js/overview.js", "./js/exec.js", "./js/modules.js", "./js/designer.js", "./js/budget-figs.js", "./js/rm-coa.js", "./js/reports.js", "./js/report-plus.js",
