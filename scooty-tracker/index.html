@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="ur-Latn"><head><meta charset="utf-8">
+<title>Evee scooty log</title>
+<meta name="claude:search" content="An electric scooter logbook and mileage tracker in Roman Urdu. The rider records an odometer and battery reading after each ride or charge; the page works out km per kWh, real range, charging cost, battery cycles, next charge date and petrol savings, with one-tap weekly, monthly and lifetime reports and CSV export. Yellow number-plate header with odometer digits and a battery bar.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15140f);--ink:light-dark(#17150d,#f5f1e2);--mut:light-dark(#5f5a49,#b5ae98);--line:light-dark(#d9d4c3,#3b382c);--soft:light-dark(#f6f3e8,#211f17);--y:light-dark(#ffc917,#f0b90b);--red:light-dark(#b8260f,#ff8a70);--on:#17150d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big,.digits,.kpi b{font-family:"Barlow Semi Condensed","Arial Narrow",sans-serif;font-weight:700;line-height:1.1;margin:0}
+.band{padding:24px max(5vw,16px)}.in{max-width:1080px;margin:auto}
+header{background:var(--y);color:var(--on)}
+header h1{font-size:22px}
+.dash{display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px 40px;align-items:end;margin-top:16px}
+.digits{display:flex;gap:4px;font-size:clamp(38px,9vw,68px)}
+.digits i{font-style:normal;background:var(--on);color:#fff;border-radius:6px;padding:4px .16em;min-width:.8em;text-align:center}
+.digits i:last-child{background:#fff;color:var(--on)}
+.cap{font-size:14px;font-weight:600;margin:6px 0 0}
+.batt{height:46px;border:3px solid var(--on);border-radius:8px;position:relative;background:#fff6}
+.batt span{display:block;height:100%;background:var(--on);border-radius:3px}
+.batt em{position:absolute;top:-3px;bottom:-3px;width:3px;background:#b8260f}
+nav{position:sticky;top:0;z-index:2;background:var(--on);padding:0 max(5vw,16px)}
+nav div{max-width:1080px;margin:auto;display:flex}
+nav button{flex:1;background:none;border:0;border-bottom:4px solid transparent;color:#fff;border-radius:0;padding:10px 2px}
+nav button[aria-current=page]{border-color:#ffc917;color:#ffc917}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:46px;border:2px solid var(--ink);border-radius:8px;background:none;padding:8px 16px;font-weight:600;cursor:pointer}
+button.go{background:var(--y);color:var(--on);border-color:var(--on)}
+button:disabled{opacity:.5;cursor:default}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button.s{min-height:44px;padding:4px 12px;border-width:1px;font-size:15px}
+:focus-visible{outline:3px solid #2473d6;outline-offset:2px}
+label{display:block;font-weight:600}label small{display:block;font-weight:400;color:var(--mut);font-size:14px}
+input,select,textarea{width:100%;min-height:48px;border:2px solid var(--line);border-radius:8px;background:var(--bg);padding:8px 12px;margin-top:4px;font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:16px;align-items:end}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 18px}.seg button{min-height:56px;font-size:19px}
+h2{font-size:32px}h3{font-size:22px;margin:32px 0 10px}
+p{max-width:68ch}.mut{color:var(--mut)}
+.msg{border:2px solid var(--red);color:var(--red);border-radius:8px;padding:10px 14px;margin:14px 0;font-weight:600}
+.ok{background:var(--soft);border-radius:8px;padding:16px;margin-top:20px}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:20px 24px;margin:22px 0}
+.kpi b{display:block;font-size:34px}.kpi span{color:var(--mut);font-size:15px}
+.bar{display:grid;grid-template-columns:88px minmax(0,1fr) 92px;gap:10px;align-items:center;margin:7px 0;font-size:15px}
+.bar u{display:block;height:24px;background:var(--y);border-radius:3px}.bar u.d{background:var(--ink)}
+.bar strong{text-align:right}
+table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--mut);font-weight:600}
+ul{padding-left:20px}li{margin:4px 0}
+.scroll{overflow-x:auto}
+@media(max-width:640px){.dash{grid-template-columns:minmax(0,1fr)}nav button{font-size:15px}}
+@media(max-width:760px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut)}.stack td:empty{display:none}}
+</style></head><body>
+<header class="band"><div class="in"><h1>Evee S1 Air scooty log</h1>
+<div class="dash"><div><div class="digits" id="odo" role="img"></div><p class="cap">Odometer, km</p></div>
+<div><div class="batt"><span id="bfill" style="width:0"></span><em id="bmark"></em></div><p class="cap" id="btxt">Data aa raha hai…</p></div></div></div></header>
+<nav><div id="tabs"><button data-v="entry">Entry</button><button data-v="report">Report</button><button data-v="log">Log</button><button data-v="setup">Setup</button></div></nav>
+<main class="band"><div class="in">
+<div class="msg" id="net" role="status" hidden></div>
+
+<section id="v-entry"><h2 id="etitle">Nayi entry</h2>
+<div class="seg" id="types"><button type="button" data-t="Ride">Ride ki</button><button type="button" data-t="Charge">Charge kiya</button></div>
+<form id="f" novalidate><div class="grid">
+<label for="d">Tareekh<small id="dh">Jis din ride ki</small><input id="d" type="date"></label>
+<label for="o">Odometer (km)<small id="oh">Meter par jo likha hai</small><input id="o" type="number" inputmode="decimal" step="any" min="0"></label>
+<label for="plug" class="c">Battery % plug lagate waqt<small>Charge shuru hone se pehle</small><input id="plug" type="number" inputmode="numeric" min="0" max="100"></label>
+<label for="p"><span id="pl">Battery % ab</span><small id="ph">Ride khatam hone par</small><input id="p" type="number" inputmode="numeric" min="0" max="100"></label>
+<label for="t1" class="c">Charge shuru<small>Zaroori nahi</small><input id="t1" type="time"></label>
+<label for="t2" class="c">Charge khatam<small>Zaroori nahi</small><input id="t2" type="time"></label>
+<label for="kwh" class="c">Meter ke unit (kWh)<small>Sirf agar alag meter ho</small><input id="kwh" type="number" inputmode="decimal" step="any" min="0"></label>
+<label for="mode" class="r">Mode<small>Zaroori nahi</small><select id="mode"><option value="">–</option><option>Eco</option><option>Normal</option><option>Sport</option></select></label>
+<label for="load" class="r">Sawari<small>Zaroori nahi</small><select id="load"><option value="">–</option><option>Solo</option><option>Pillion</option></select></label>
+<label for="note">Note<small>Zaroori nahi</small><input id="note" maxlength="200"></label>
+</div>
+<div class="msg" id="err" role="alert" hidden></div>
+<div class="row" style="margin-top:18px"><button class="go" id="save" disabled>Save karein</button><button type="button" id="cancel" hidden>Cancel</button></div></form>
+<div class="ok" id="done" role="status" hidden></div></section>
+
+<section id="v-report" hidden><h2 id="rtitle">Report</h2>
+<div class="row" id="periods" style="margin-top:14px"><button class="s" data-p="week">Is hafte</button><button class="s" data-p="month">Is mahine</button><button class="s" data-p="last">Pichla mahina</button><button class="s" data-p="all">Shuru se ab tak</button><button class="s" data-p="custom">Tareekh chunein</button></div>
+<div class="grid" id="custom" style="margin-top:14px" hidden><label for="from">Kab se<input id="from" type="date"></label><label for="to">Kab tak<input id="to" type="date"></label></div>
+<div id="rep"></div>
+<div class="row" style="margin-top:24px"><button class="go" id="copy">Report copy karein</button><button id="csv" hidden>Excel ke liye CSV</button><span id="cmsg" role="status"></span></div></section>
+
+<section id="v-log" hidden><h2>Saari entries</h2>
+<div class="row" style="margin:14px 0"><label for="flt">Dikhayen<select id="flt"><option value="">Sab</option><option value="Ride">Sirf ride</option><option value="Charge">Sirf charge</option></select></label></div>
+<div id="log"></div><button id="more" hidden>Purani entries dikhayen</button></section>
+
+<section id="v-setup" hidden><h2>Setup</h2><p class="mut">Rate badalne se purani entries ka kharcha bhi naye rate par dikhega.</p>
+<form id="sf" novalidate><div class="grid" id="sg"></div><div class="msg" id="serr" role="alert" hidden></div>
+<div class="row" style="margin-top:18px"><button class="go" id="ssave" disabled>Setup save karein</button><span id="smsg" role="status"></span></div></form>
+<h3>Excel se purani entries laayen</h3>
+<p>Excel file ke Log sheet mein row 4 se columns A se K tak copy karein aur yahan paste karein. Tareekh din-mahina-saal mein honi chahiye.</p>
+<label for="paste">Excel ki rows<textarea id="paste" rows="5"></textarea></label>
+<div class="row" style="margin-top:12px"><button id="check">Check karein</button><button class="go" id="imp" hidden></button></div>
+<div id="imsg" role="status"></div></section>
+</div></main>
+<script id="calc">
+const DEF={volt:76.8,ah:35,amp:6,effi:85,rate:null,claimed:null,cyc0:0,kml:45,petrol:265,plugAt:35,reserve:15};
+const num=x=>typeof x==='number'&&isFinite(x)?x:null;
+const day=d=>{const[a,b,c]=d.split('-').map(Number);return Date.UTC(a,b-1,c)/864e5};
+const fromDay=n=>new Date(n*864e5).toISOString().slice(0,10);
+const order=(a,b)=>a.d<b.d?-1:a.d>b.d?1:a.odo-b.odo||a.at-b.at;
+function clean(id,x){
+  if(!x||!/^\d{4}-\d\d-\d\d$/.test(x.d)||num(x.odo)===null||num(x.pct)===null||!['Start','Ride','Charge'].includes(x.type))return null;
+  if(x.type==='Charge'&&num(x.plug)===null)return null;
+  const s=k=>typeof x[k]==='string'?x[k]:'';
+  return{id,d:x.d,type:x.type,odo:x.odo,pct:x.pct,plug:num(x.plug),t1:s('t1'),t2:s('t2'),kwh:num(x.kwh),mode:s('mode'),load:s('load'),note:s('note'),at:num(x.at)||0};
+}
+function mins(e){if(!e.t1||!e.t2)return null;const m=t=>{const[a,b]=t.split(':').map(Number);return a*60+b};const v=(m(e.t2)-m(e.t1)+1440)%1440;return v||null}
+function calc(list,S){
+  const cap=S.volt*S.ah/1000,ef=S.effi/100;let prev=null,cyc=S.cyc0||0,km=0,used=0;const sp=[],full=[];
+  return list.slice().sort(order).map(e=>{
+    const pre=e.type==='Charge'?e.plug:e.pct;
+    if(!prev||e.type==='Start')prev={odo:e.odo,pct:pre};
+    const r={...e,pre,dist:e.odo-prev.odo,used:prev.pct-pre,flags:[]};
+    r.ok=r.used>=0;r.bat=r.used/100*cap;
+    r.eff=r.used>0&&r.dist>0?r.dist/r.bat:null;r.range=r.eff?r.dist/r.used*100:null;
+    r.added=e.type==='Charge'?e.pct-e.plug:0;
+    r.wall=r.added>0?(e.kwh??r.added/100*cap/ef):0;
+    r.cost=S.rate?r.wall*S.rate:null;r.rcost=S.rate&&r.ok?r.bat/ef*S.rate:null;
+    r.mins=r.added>0?mins(e):null;r.speed=r.mins?r.added/(r.mins/60):null;
+    if(!r.ok)r.flags.push('Battery % barh gayi, shayad koi charge likhna reh gaya. Ye row mileage mein shamil nahi.');
+    if(r.range&&r.used>=5){if(used>0&&r.range<.9*km/used*100)r.flags.push('Range aapki average se 10% se zyada kam');}
+    if(pre<15&&e.type!=='Start')r.flags.push('Battery 15% se neeche gayi');
+    if(r.speed){if(sp.length&&r.speed<.85*sp.reduce((a,b)=>a+b)/sp.length)r.flags.push('Charging pehle se dheemi thi');sp.push(r.speed)}
+    if(r.added>0&&e.pct>=100){if(full.some(x=>day(e.d)-x<7))r.flags.push('7 din mein ek se zyada full charge');full.push(day(e.d))}
+    const c0=cyc;cyc+=Math.max(0,r.added)/100;r.cyc=cyc;
+    for(const m of[300,500,800,1000])if(c0<m&&cyc>=m)r.flags.push(m+' cycles poore, warranty card dekhein');
+    if(r.ok){km+=r.dist;used+=r.used}
+    prev={odo:e.odo,pct:e.pct};return r;
+  });
+}
+function total(rows,S){
+  const t={km:0,mkm:0,used:0,bat:0,wall:0,added:0,charges:0,mins:0,n:rows.length};
+  for(const r of rows){t.km+=r.dist;if(r.ok){t.mkm+=r.dist;t.used+=r.used;t.bat+=r.bat}t.wall+=r.wall;t.added+=Math.max(0,r.added);if(r.added>0)t.charges++;t.mins+=r.mins||0}
+  const has=t.mkm>0&&t.bat>0;
+  t.eff=has?t.mkm/t.bat:null;t.wh=has?t.bat*1000/t.mkm:null;t.range=has?t.mkm/t.used*100:null;
+  t.cost=S.rate?t.wall*S.rate:null;t.rcost=S.rate?t.bat/(S.effi/100)*S.rate:null;t.perkm=S.rate&&has?t.rcost/t.mkm:null;
+  t.petrol=t.mkm/S.kml*S.petrol;t.saved=S.rate?t.petrol-t.rcost:null;
+  const m=rows.filter(r=>r.eff&&r.used>=5).sort((a,b)=>b.eff-a.eff);t.best=m[0]||null;t.worst=m.length>1?m[m.length-1]:null;
+  return t;
+}
+function nextCharge(rows,S){
+  if(!rows.length)return null;const l=rows[rows.length-1];
+  if(l.pct<=S.plugAt)return l.d;
+  const t=total(rows,S),days=Math.max(1,day(l.d)-day(rows[0].d));if(!t.used)return null;
+  return fromDay(day(l.d)+Math.max(1,Math.ceil((l.pct-S.plugAt)/(t.used/days))));
+}
+/* returns {error} or {warn} or {} */
+function check(e,others,today){
+  if(!e.d)return{error:'Tareekh likhein.'};if(e.d>today)return{error:'Tareekh aane wale din ki hai, theek karein.'};
+  if(e.odo===null||e.odo<0)return{error:'Odometer ki reading likhein.'};
+  if(e.pct===null||e.pct<0||e.pct>100)return{error:'Battery % 0 se 100 ke darmiyan likhein.'};
+  if(e.type==='Charge'){if(e.plug===null||e.plug<0||e.plug>100)return{error:'Plug lagate waqt ki battery % likhein.'};if(e.pct<=e.plug)return{error:'Charge ke baad ki % pehle se zyada honi chahiye.'};if(!e.t1!==!e.t2)return{error:'Charge ka shuru aur khatam, dono time likhein ya dono khali chhorein.'};if(e.kwh!==null&&e.kwh<=0)return{error:'Meter ke unit 0 se zyada hon, ya khana khali chhorein.'}}
+  const s=[...others,e].sort(order),i=s.indexOf(e),a=s[i-1],b=s[i+1];
+  if(e.type!=='Start'&&b&&b.type==='Start')return{error:'Ye tareekh tracking shuru hone ('+b.d+') se pehle ki hai.'};
+  if(a&&e.odo<a.odo)return{error:'Odometer pichli reading ('+a.odo+' km, '+a.d+') se kam hai.'};
+  if(b&&e.odo>b.odo)return{error:'Odometer agli entry ('+b.odo+' km, '+b.d+') se zyada hai.'};
+  if(a&&e.type!=='Start'){const u=a.pct-(e.type==='Charge'?e.plug:e.pct),k=e.odo-a.odo;
+    if(u<0)return{warn:'Pichli entry mein battery '+a.pct+'% thi, ab zyada hai. Kya koi charge likhna reh gaya?'};
+    if(u===0&&k>5||u>=5&&k/u>2)return{warn:k.toFixed(1)+' km mein sirf '+u+'% battery lagi. Readings dobara dekh lein.'};
+    if(u>=5&&k/u<.2)return{warn:k.toFixed(1)+' km mein '+u+'% battery lagi. Readings dobara dekh lein.'}}
+  return{};
+}
+function parseRows(txt){
+  const out=[],bad=[];const N=s=>{s=(s||'').replace(/[%,\s]/g,'');return s===''||!isFinite(s)?null:+s};
+  const T=s=>{const m=/^(\d{1,2}):(\d\d)(?::\d\d)?\s*([ap]m)?$/i.exec((s||'').trim());if(!m)return'';let h=+m[1];if(m[3])h=h%12+(/p/i.test(m[3])?12:0);return h<24?String(h).padStart(2,'0')+':'+m[2]:''};
+  txt.split(/\r?\n/).forEach((line,i)=>{
+    if(!line.trim())return;const c=line.split('\t').map(x=>x.trim()),m=/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2}|\d{4})$/.exec(c[0]);
+    if(!m){if(/\d/.test(c[0]))bad.push('Line '+(i+1)+': tareekh samajh nahi aayi');return}
+    const y=m[3].length===2?'20'+m[3]:m[3],d=y+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');
+    if(+m[2]<1||+m[2]>12||fromDay(day(d))!==d){bad.push('Line '+(i+1)+': tareekh ghalat hai');return}
+    let type=['Start','Ride','Charge'].find(t=>t.toLowerCase()===(c[1]||'').toLowerCase());
+    if(!type)type=c[3]&&c[4]||c[5]||c[6]||c[7]?'Charge':'Ride';
+    const e={d,type,odo:N(c[2]),plug:type==='Charge'?N(c[3]):null,pct:N(c[4])??(type==='Ride'?N(c[3]):null),t1:type==='Charge'?T(c[5]):'',t2:type==='Charge'?T(c[6]):'',kwh:type==='Charge'?N(c[7]):null,mode:c[8]||'',load:c[9]||'',note:(c[10]||'').slice(0,200)};
+    if(e.odo===null||e.pct===null||type==='Charge'&&e.plug===null){bad.push('Line '+(i+1)+' ('+c[0]+'): odometer ya battery % khali hai');return}
+    out.push({...e,line:i+1});
+  });return{out,bad};
+}
+</script>
+<script>{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const today=()=>{const n=new Date();return[n.getFullYear(),String(n.getMonth()+1).padStart(2,'0'),String(n.getDate()).padStart(2,'0')].join('-')};
+const MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],DN=['Itwar','Peer','Mangal','Budh','Jumerat','Juma','Hafta'];
+const fd=d=>{const x=new Date(day(d)*864e5);return x.getUTCDate()+' '+MN[x.getUTCMonth()]+' '+String(x.getUTCFullYear()).slice(2)};
+const wd=d=>DN[new Date(day(d)*864e5).getUTCDay()];
+const n1=(x,k=1)=>x===null?'–':x.toLocaleString('en-US',{minimumFractionDigits:k,maximumFractionDigits:k}),rs=x=>x===null?'–':'Rs '+Math.round(x).toLocaleString('en-US');
+const hm=m=>Math.floor(m/60)+'h '+String(m%60).padStart(2,'0')+'m';
+let db=null,dl=null,raw=[],S={...DEF},rows=[],loaded=false,setLoaded=false,view='entry',type='Ride',edit=null,dateSet=false,warned='',period='all',shown=100,busy=false,sdirty=false,pending=null,delId=null;
+const FIELDS=['d','o','plug','p','t1','t2','kwh','mode','load','note'];
+const SF=[['rate','Bijli ka rate (Rs per unit)','Bill se dekh kar likhein'],['claimed','Company ki batai range (km)','Brochure ya dealer se'],['volt','Battery volt',''],['ah','Battery Ah',''],['amp','Charger ampere',''],['effi','Charging efficiency (%)','85 aam andaza hai'],['cyc0','Tracking se pehle ke cycles',''],['kml','Petrol bike ki average (km/l)','Muqable ke liye'],['petrol','Petrol ka rate (Rs/l)','Muqable ke liye'],['plugAt','Kitne % par charge lagana hai','']];
+$('sg').innerHTML=SF.map(([k,l,h])=>`<label for="s-${k}">${l}<small>${h||'&nbsp;'}</small><input id="s-${k}" type="number" inputmode="decimal" step="any" min="0"></label>`).join('');
+const fillS=()=>SF.forEach(([k])=>$('s-'+k).value=S[k]??'');
+
+function show(v,push){view=['entry','report','log','setup'].includes(v)?v:'entry';for(const x of['entry','report','log','setup'])$('v-'+x).hidden=x!==view;
+  document.querySelectorAll('#tabs button').forEach(b=>b.dataset.v===view?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));if(push)location.hash=view}
+function setType(t){type=t;document.querySelectorAll('#types button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));
+  const st=t==='Start';$('types').hidden=st;document.querySelectorAll('.c').forEach(e=>e.hidden=t!=='Charge');document.querySelectorAll('.r').forEach(e=>e.hidden=t!=='Ride');
+  $('pl').textContent=t==='Charge'?'Battery % plug nikaalte waqt':'Battery % ab';$('ph').textContent=t==='Charge'?'Charge khatam hone par':st?'Tracking shuru karte waqt':'Ride khatam hone par';
+  $('dh').textContent=t==='Charge'?'Jis din charge shuru kiya':st?'Jis din se tracking shuru':'Jis din ride ki';
+  $('etitle').textContent=edit?'Entry theek karein':st?'Pehli reading likhein':'Nayi entry';$('cancel').hidden=!edit;warned='';$('err').hidden=true;$('save').textContent='Save karein'}
+function reset(){edit=null;dateSet=false;FIELDS.forEach(i=>$(i).value='');$('d').value=today();setType(raw.length||!loaded?'Ride':'Start')}
+
+function compute(){rows=calc(raw,S)}
+function render(){compute();head();report();log();
+  const l=rows[rows.length-1];$('oh').textContent=l?'Pichli reading '+l.odo+' km':'Meter par jo likha hai';$('save').disabled=!loaded||busy;$('ssave').disabled=!setLoaded||busy;
+  if(loaded&&!edit&&!raw.length&&type!=='Start')setType('Start');if(raw.length&&!edit&&type==='Start')setType('Ride')}
+function head(){const l=rows[rows.length-1],o=(l?l.odo:0).toFixed(1).padStart(7,'0').replace('.','');
+  $('odo').innerHTML=[...o].map(c=>`<i>${esc(c)}</i>`).join('');$('odo').setAttribute('aria-label',l?l.odo+' km':'abhi koi reading nahi');
+  $('bfill').style.width=(l?Math.min(100,Math.max(0,l.pct)):0)+'%';$('bmark').style.left=S.plugAt+'%';
+  if(!l){$('btxt').textContent=loaded?'Pehli reading likhein to yahan battery dikhegi.':'Data aa raha hai…';return}
+  const n=nextCharge(rows,S),t=today();
+  $('btxt').textContent=`Battery ${l.pct}% (${fd(l.d)}). `+(!n?'Ek ride likhein to agle charge ka din bataunga.':l.pct<=S.plugAt?'Aaj raat charge lagayen.':n<t?`Andaza tha ke ${fd(n)} tak charge chahiye hoga. Meter dekh kar nayi reading likhein.`:`Agla charge: ${wd(n)}, ${fd(n)} ki raat (andaza).`)}
+function range(){const t=today(),k=day(t),[y,m]=t.split('-').map(Number),M=(a,b)=>new Date(Date.UTC(a,b,1)).getTime()/864e5;
+  if(period==='week'){const a=k-(new Date(k*864e5).getUTCDay()+6)%7;return[fromDay(a),fromDay(a+6),'Is hafte']}
+  if(period==='month')return[fromDay(M(y,m-1)),fromDay(M(y,m)-1),'Is mahine'];
+  if(period==='last')return[fromDay(M(y,m-2)),fromDay(M(y,m-1)-1),'Pichle mahine'];
+  if(period==='custom')return[$('from').value||'0000-00-00',$('to').value||'9999-99-99','Chuni hui tareekh mein'];
+  return['0000-00-00','9999-99-99','Shuru se ab tak']}
+const inP=()=>{const[a,b]=range();return rows.filter(r=>r.d>=a&&r.d<=b)};
+function report(){
+  document.querySelectorAll('#periods button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===period));$('custom').hidden=period!=='custom';
+  const R=inP(),t=total(R,S),nm=range()[2];$('copy').disabled=$('csv').disabled=!R.length;
+  if(!R.length){$('rtitle').textContent=nm+' koi entry nahi';$('rep').innerHTML='<p>Entry likhein, ya upar se koi aur muddat chunein.</p>';return}
+  $('rtitle').textContent=nm+' '+n1(t.km)+' km chale';
+  const K=[[n1(t.eff),'km per unit (kWh)'],[n1(t.range)+(t.range?' km':''),'asal range, 100% par'],[n1(t.wall,2),'unit diwar se liye'],[n1(t.added/100,2),'battery cycles, kul '+n1(R[R.length-1].cyc,2)]];
+  if(S.rate)K.push([rs(t.cost),'charging ka kharcha'],[t.perkm?'Rs '+n1(t.perkm,2):'–','kharcha per km']);
+  K.push([n1(t.wh),'Wh per km'],[t.charges,'dafa charge'+(t.mins?', '+hm(t.mins):'')]);
+  if(S.claimed&&t.range)K.push([Math.round(t.range/S.claimed*100)+'%','company ki range ke muqable']);
+  let h='<div class="kpi">'+K.map(([a,b])=>`<div><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join('')+'</div>';
+  if(t.mkm>0){h+='<h3>Petrol se muqabla</h3>';
+    if(S.rate){const m=Math.max(t.petrol,t.rcost,1);h+=[['Petrol',t.petrol,'d'],['Bijli',t.rcost,'']].map(([a,v,c])=>`<div class="bar"><span>${a}</span><u class="${c}" style="width:${v/m*100}%"></u><strong>${rs(v)}</strong></div>`).join('')+`<p><strong>${rs(Math.abs(t.saved))} ${t.saved>=0?'ki bachat':'zyada kharch'}.</strong> Bijli mein sirf itni gini hai jitni in ${n1(t.mkm)} km mein lagi.</p>`}
+    else h+=`<p>Itne km petrol par <strong>${rs(t.petrol)}</strong> ke parte. Bachat dekhne ke liye bijli ka rate likhein.</p><button class="s" data-go="setup">Rate likhein</button>`}
+  const m=R.filter(r=>r.range&&r.used>=5).slice(-30);
+  if(m.length){const x=Math.max(...m.map(r=>r.range));h+='<h3>Har ride ki range (km, 100% par)</h3>'+m.map(r=>`<div class="bar"><span>${fd(r.d)}</span><u style="width:${r.range/x*100}%"></u><strong>${n1(r.range)}</strong></div>`).join('');
+    const w=r=>esc(fd(r.d)+', '+n1(r.eff)+' km/kWh'+(r.mode?', '+r.mode:'')+(r.load?', '+r.load:''));
+    if(t.worst)h+=`<p>Behtareen: <strong>${w(t.best)}</strong><br>Sab se kam: <strong>${w(t.worst)}</strong></p>`;
+    h+='<p class="mut">Sirf wo rides jin mein 5% ya zyada battery lagi.</p>'}
+  const f=R.flatMap(r=>r.flags.map(x=>fd(r.d)+': '+x));
+  h+='<h3>Battery alerts</h3>'+(f.length?'<ul>'+f.slice(-12).reverse().map(x=>`<li>${esc(x)}</li>`).join('')+'</ul>':'<p>Koi alert nahi.</p>');
+  $('rep').innerHTML=h}
+function log(){const q=$('flt').value,L=rows.filter(r=>!q||r.type===q).reverse();$('more').hidden=L.length<=shown;
+  if(!L.length){$('log').innerHTML='<p>Abhi koi entry nahi.</p>';return}
+  const H=['Tareekh','Kaam','Odometer','Battery','Chale','km/kWh','Unit','Waqt','Kharcha','Note',''];
+  $('log').innerHTML='<table class="stack"><thead><tr>'+H.map(x=>`<th>${x}</th>`).join('')+'</tr></thead><tbody>'+L.slice(0,shown).map(r=>{const C=[fd(r.d),r.type,r.odo+' km',r.type==='Charge'?r.plug+'% → '+r.pct+'%':r.pct+'%',r.dist?n1(r.dist)+' km':'',r.eff?n1(r.eff):'',r.wall?n1(r.wall,2):'',r.mins?hm(r.mins):'',r.cost?rs(r.cost):'',[r.mode,r.load,r.note,...r.flags].filter(Boolean).join('. ')];
+    return'<tr>'+C.map((c,i)=>`<td data-l="${H[i]}">${esc(c)}</td>`).join('')+`<td data-l=""><span class="row"><button class="s" data-e="${esc(r.id)}">Edit</button><button class="s" data-x="${esc(r.id)}">${delId===r.id?'Pakka delete?':'Delete'}</button></span></td></tr>`}).join('')+'</tbody></table>'}
+
+const V=i=>$(i).value.trim()===''?null:Number($(i).value);
+const fail=e=>e&&e.code==='quota_exceeded'?'Jagah bhar gayi hai, purani entries delete karein.':e&&e.code==='invalid_argument'?'Save nahi hua. Aap ke paas ye badalne ki ijazat nahi, owner se kahein.':'Save nahi hua. Internet dekh kar dobara dabayen, aapka likha hua mehfooz hai.';
+$('f').onsubmit=async ev=>{ev.preventDefault();if(busy||!loaded)return;const E=m=>{$('err').textContent=m;$('err').hidden=false};
+  if(!edit&&!dateSet)$('d').value=today();const c=type==='Charge',r=type==='Ride',old=edit&&raw.find(x=>x.id===edit);
+  const e={d:$('d').value,type,odo:V('o'),pct:V('p'),plug:c?V('plug'):null,t1:c?$('t1').value:'',t2:c?$('t2').value:'',kwh:c?V('kwh'):null,mode:r?$('mode').value:'',load:r?$('load').value:'',note:$('note').value.trim(),at:old?old.at:Date.now()};
+  const k=check(e,raw.filter(x=>x.id!==edit),today()),sig=JSON.stringify([e.d,e.type,e.odo,e.pct,e.plug]);
+  if(k.error){warned='';$('save').textContent='Save karein';return E(k.error)}
+  if(k.warn&&warned!==sig){warned=sig;$('save').textContent='Readings theek hain, save karein';return E(k.warn)}
+  busy=true;$('save').disabled=true;$('save').textContent='Save ho raha hai…';$('err').hidden=true;
+  try{const ref=edit?db.doc('entries/'+edit):db.collection('entries').doc();await ref.set(e);const id=ref.id;busy=false;
+    raw=[...raw.filter(x=>x.id!==id),{...e,id}];reset();render();done(id)}
+  catch(x){busy=false;$('save').disabled=false;$('save').textContent='Save karein';E(fail(x))}};
+function done(id){const r=rows.find(x=>x.id===id);if(!r)return;let a=[];
+  if(r.type==='Start')a=['Shuruaati reading save ho gayi.'];
+  else{if(r.dist)a.push(n1(r.dist)+' km chale'+(r.used>0?', '+r.used+'% battery lagi':''));if(r.eff)a.push(n1(r.eff)+' km/kWh, 100% par range '+n1(r.range)+' km');
+    if(r.rcost&&r.dist)a.push('Is ride ki bijli '+rs(r.rcost)+', petrol par '+rs(r.dist/S.kml*S.petrol)+' lagte');
+    if(r.added>0)a.push(r.added+'% charge hua, '+n1(r.wall,2)+' unit'+(r.cost?', '+rs(r.cost):'')+(r.mins?', '+hm(r.mins):''))}
+  $('done').innerHTML='<h3 style="margin-top:0">Save ho gaya</h3><ul>'+[...a,...r.flags].map(x=>`<li>${esc(x)}</li>`).join('')+'</ul><button class="s" data-go="report">Report dekhein</button>';$('done').hidden=false}
+$('d').oninput=()=>dateSet=true;$('cancel').onclick=()=>{reset();show('log',1)};
+$('f').addEventListener('input',()=>{if(warned){warned='';$('save').textContent='Save karein';$('err').hidden=true}});
+$('types').onclick=e=>{const t=e.target.dataset.t;if(t)setType(t)};
+$('tabs').onclick=e=>{const v=e.target.dataset.v;if(v){show(v,1);const h=document.querySelector('header').offsetHeight;if(scrollY>h)scrollTo(0,h)}};
+addEventListener('hashchange',()=>show(location.hash.slice(1)));
+document.addEventListener('click',e=>{const g=e.target.dataset&&e.target.dataset.go;if(g)show(g,1)});
+$('periods').onclick=e=>{const p=e.target.dataset.p;if(p){period=p;$('cmsg').textContent='';report()}};$('from').onchange=$('to').onchange=report;
+$('flt').onchange=()=>{shown=100;log()};$('more').onclick=()=>{shown+=100;log()};
+$('log').onclick=async e=>{const a=e.target.dataset.e,x=e.target.dataset.x;
+  if(a){const r=raw.find(q=>q.id===a);if(!r)return;edit=a;dateSet=true;setType(r.type);const m={d:r.d,o:r.odo,plug:r.plug,p:r.pct,t1:r.t1,t2:r.t2,kwh:r.kwh,mode:r.mode,load:r.load,note:r.note};FIELDS.forEach(i=>$(i).value=m[i]??'');$('done').hidden=true;show('entry',1);scrollTo(0,0)}
+  if(x){if(delId!==x){delId=x;return log()}delId=null;e.target.disabled=true;try{await db.doc('entries/'+x).delete();raw=raw.filter(q=>q.id!==x);if(edit===x)reset();render();net('')}catch(q){net('Delete nahi hua. Dobara koshish karein.');log()}}};
+$('sf').oninput=()=>{sdirty=true;$('smsg').textContent=''};
+$('sf').onsubmit=async e=>{e.preventDefault();if(busy||!setLoaded)return;const n={...S};let bad='';
+  for(const[k,l]of SF){const v=V('s-'+k),opt=k==='rate'||k==='claimed';if(v===null&&opt){n[k]=null;continue}if(v===null||!isFinite(v)||v<0||(v===0&&k!=='cyc0')||(['effi','plugAt'].includes(k)&&v>100)){bad=l;break}n[k]=v}
+  $('serr').hidden=!bad;if(bad){$('serr').textContent=bad+': sahi number likhein.';return}
+  busy=true;$('ssave').disabled=true;try{await db.doc('config/main').set(n);S=n;sdirty=false;$('smsg').textContent='Setup save ho gaya.'}catch(x){$('serr').textContent=fail(x);$('serr').hidden=false}busy=false;render()};
+$('check').onclick=()=>{const{out,bad}=parseRows($('paste').value),add=[],all=raw.slice();let dup=0;
+  out.forEach((e,i)=>{const{line,...x}=e;x.at=Date.now()+i;if(all.some(r=>r.d===x.d&&r.type===x.type&&r.odo===x.odo&&r.pct===x.pct)){dup++;return}
+    if(x.type==='Start'&&all.some(r=>r.type==='Start')){bad.push('Line '+line+': Start pehle se maujood hai');return}
+    const k=check(x,all,today());if(k.error){bad.push('Line '+line+': '+k.error);return}add.push(x);all.push(x)});
+  pending=add;$('imp').hidden=!add.length||!loaded;$('imp').textContent=add.length+' entries save karein';
+  $('imsg').innerHTML=`<p>${add.length} nayi entries milin${dup?', '+dup+' pehle se maujood':''}.</p>`+(bad.length?'<ul>'+bad.map(b=>`<li>${esc(b)}</li>`).join('')+'</ul>':'')};
+$('paste').oninput=()=>{$('imp').hidden=true;$('imsg').textContent=''};
+$('imp').onclick=async()=>{if(busy||!pending)return;busy=true;$('imp').disabled=true;let n=0;const N=pending.length;try{for(const e of pending){await db.collection('entries').doc().set(e);n++;$('imsg').textContent=n+' / '+N+' save huin'}pending=null;$('paste').value='';$('imp').hidden=true}catch(x){$('imsg').textContent=n+' save huin, phir ruk gaya. '+fail(x)+' Dobara "Check karein" dabayen, dohri entry nahi hogi.';$('imp').hidden=true}busy=false;$('imp').disabled=false;render()};
+$('copy').onclick=async()=>{const R=inP(),t=total(R,S),L=['Evee S1 Air report: '+range()[2]+' ('+fd(R[0].d)+' se '+fd(R[R.length-1].d)+')','Chale: '+n1(t.km)+' km','Mileage: '+n1(t.eff)+' km/kWh','Asal range: '+n1(t.range)+' km','Charging: '+n1(t.wall,2)+' unit, '+t.charges+' dafa','Cycles: '+n1(t.added/100,2)+' (kul '+n1(R[R.length-1].cyc,2)+')'];
+  if(S.rate)L.push('Charging kharcha: '+rs(t.cost),'Kharcha per km: '+(t.perkm?'Rs '+n1(t.perkm,2):'–'),'Petrol ke muqable bachat: '+rs(t.saved));
+  try{await navigator.clipboard.writeText(L.join('\n'));$('cmsg').textContent='Copy ho gayi, WhatsApp mein paste karein.'}catch(e){$('cmsg').textContent='Copy nahi ho saki.'}};
+$('csv').onclick=async()=>{const q=v=>{v=v===null||v===undefined?'':typeof v==='number'?String(Math.round(v*1000)/1000):/^[=+\-@\t]/.test(v)?"'"+v:v;return'"'+v.replace(/"/g,'""')+'"'};
+  const H=['Date','Type','Odometer km','Battery % before','Battery % after','Start time','End time','Distance km','% used','Battery kWh used','km/kWh','Range at 100% km','Charge minutes','% added','kWh from wall','Charging cost Rs','Cycles total','Mode','Load','Note'];
+  const data='\ufeff'+[H,...inP().map(r=>[r.d,r.type,r.odo,r.type==='Charge'?r.plug:r.pct+r.used,r.pct,r.t1,r.t2,r.dist,r.used,r.bat,r.eff,r.range,r.mins,r.added,r.wall,r.cost,r.cyc,r.mode,r.load,r.note])].map(a=>a.map(q).join(',')).join('\r\n');
+  try{await dl.save({filename:'scooty-report-'+today()+'.csv',data});$('cmsg').textContent='File save ho gayi.'}catch(e){$('cmsg').textContent=e&&e.code==='declined'?'':'File save nahi ho saki.'}};
+function net(m){$('net').textContent=m;$('net').hidden=!m}
+
+const keep=()=>({view,type,edit,dateSet,period,sdirty,v:Object.fromEntries([...FIELDS,'from','to','paste',...(sdirty?SF.map(x=>'s-'+x[0]):[])].map(i=>[i,$(i).value]))});
+function start(k){k=k||{};fillS();reset();show(location.hash.slice(1)||k.view);
+  if(k.v){edit=k.edit||null;dateSet=!!k.dateSet;period=k.period||'all';sdirty=!!k.sdirty;setType(k.type||'Ride');for(const i in k.v)if($(i))$(i).value=k.v[i];if(!dateSet&&!edit)$('d').value=today()}
+  render();connect()}
+async function connect(){
+  const slow=setTimeout(()=>net('Data abhi nahi aa raha. Internet dekhein, ye khud koshish karta rahega.'),10000);
+  const u=window.claude&&claude.use?claude.use.bind(claude):async()=>null;
+  u('downloads').then(x=>{dl=x;$('csv').hidden=!x},()=>{});
+  try{db=await u('db')}catch(e){db=null}
+  if(!db){clearTimeout(slow);net('Entries save karne ke liye ye page Claude mein sign in karke kholein.');$('btxt').textContent='Data nahi khula.';return}
+  const dead=()=>{clearTimeout(slow);loaded=setLoaded=false;net('Data se rabta toot gaya. Page dobara kholein.');render()};
+  db.collection('entries').onSnapshot(s=>{raw=s.docs.map(x=>clean(x.id,x.data())).filter(Boolean);if(!s.metadata.fromCache){loaded=true;clearTimeout(slow);net('')}render()},dead);
+  db.doc('config/main').onSnapshot(s=>{const x=s.data()||{};S={...DEF};for(const k in DEF)if(k in x&&(num(x[k])!==null||((k==='rate'||k==='claimed')&&x[k]===null)))S[k]=x[k];if(!sdirty)fillS();if(!s.metadata.fromCache)setLoaded=true;render()},dead)}
+const hot=window.claude&&window.claude.hot;hot&&hot.snapshot&&hot.snapshot(keep);hot&&hot.ready?hot.ready(start):start(hot&&hot.data);
+}</script></body></html>
