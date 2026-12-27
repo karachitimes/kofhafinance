@@ -50,13 +50,13 @@ a{color:inherit;font-weight:600}
 table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--mut);font-weight:600}
 ul{padding-left:20px}li{margin:4px 0}
 .scroll{overflow-x:auto}
-@media(max-width:640px){.dash{grid-template-columns:minmax(0,1fr)}nav button{font-size:15px}}
+@media(max-width:640px){.dash{grid-template-columns:minmax(0,1fr)}nav button{font-size:14px}}
 @media(max-width:760px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut)}.stack td:empty{display:none}}
 </style></head><body>
 <header class="band"><div class="in"><h1>Evee S1 Air scooty log</h1>
 <div class="dash"><div><div class="digits" id="odo" role="img"></div><p class="cap">Odometer, km</p></div>
 <div><div class="batt"><span id="bfill" style="width:0"></span><em id="bmark"></em></div><p class="cap" id="btxt">Data aa raha hai…</p></div></div></div></header>
-<nav><div id="tabs"><button data-v="entry">Entry</button><button data-v="report">Report</button><button data-v="plan">Plan</button><button data-v="log">Log</button><button data-v="setup">Setup</button></div></nav>
+<nav><div id="tabs"><button data-v="entry">Entry</button><button data-v="timer">Timer</button><button data-v="report">Report</button><button data-v="plan">Plan</button><button data-v="log">Log</button><button data-v="setup">Setup</button></div></nav>
 <main class="band"><div class="in">
 <div class="msg" id="net" role="status" hidden></div>
 
@@ -77,6 +77,16 @@ ul{padding-left:20px}li{margin:4px 0}
 <div class="msg" id="err" role="alert" hidden></div>
 <div class="row" style="margin-top:18px"><button class="go" id="save" disabled>Save karein</button><button type="button" id="cancel" hidden>Cancel</button></div></form>
 <div class="ok" id="done" role="status" hidden></div></section>
+
+<section id="v-timer" hidden><h2>Charging timer</h2>
+<div class="grid" style="margin-top:14px;max-width:560px"><label for="tnow">Abhi battery kitni % hai?<small>Charger lagate waqt</small><input id="tnow" type="number" inputmode="numeric" min="0" max="100"></label>
+<label for="tto">Kitne % tak charge karna hai?<small>Rozana ke liye 80% kaafi hai</small><input id="tto" type="number" inputmode="numeric" min="0" max="100"></label></div>
+<div class="ok" id="tout" role="status"></div>
+<h3 id="thead"></h3><div id="ttab"></div>
+<p class="mut">2 se 3% ka farq normal hai. Kabhi kabhi 100% tak bhi charge karein, taake battery ke cells barabar rahein aur % sahi dikhe.</p>
+<h3>Formula dobara naapein</h3><p id="tnowf"></p><p>Tuya ka meter 0 kar ke charge karein, phir readings yahan likhein. Kam az kam 20% ka charge ho, aur 90% se pehle khatam ho to behtar.</p>
+<div class="grid"><label for="m1">Shuru %<input id="m1" type="number" inputmode="numeric" min="0" max="100"></label><label for="m2">Khatam %<input id="m2" type="number" inputmode="numeric" min="0" max="100"></label><label for="mt1">Shuru ka time<input id="mt1" type="time"></label><label for="mt2">Khatam ka time<input id="mt2" type="time"></label><label for="mu">Tuya ke unit (kWh)<input id="mu" type="number" inputmode="decimal" step="any" min="0"></label></div>
+<div class="row" style="margin-top:14px"><button id="mgo">Naya formula dekhein</button><button class="go" id="msave" hidden>Ye formula lagayein</button></div><p id="mmsg" role="status"></p></section>
 
 <section id="v-report" hidden><h2 id="rtitle">Report</h2>
 <div class="row" id="periods" style="margin-top:14px"><button class="s" data-p="week">Is hafte</button><button class="s" data-p="month">Is mahine</button><button class="s" data-p="last">Pichla mahina</button><button class="s" data-p="all">Shuru se ab tak</button><button class="s" data-p="custom">Tareekh chunein</button></div>
@@ -105,7 +115,19 @@ ul{padding-left:20px}li{margin:4px 0}
 <div id="imsg" role="status"></div></section>
 </div></main>
 <script id="calc">
-const DEF={volt:76.8,ah:35,amp:6,effi:85,rate:null,claimed:null,cyc0:0,kml:45,petrol:265,plugAt:35,reserve:15,chargeTo:100,startAt:'23:00',wkKm:null,sunKm:null,offRate:null,peakRate:null,wYears:3,wKm:30000,wCyc:null};
+const DEF={volt:76.8,ah:35,amp:6,effi:89.6,rate:null,claimed:null,cyc0:0,kml:45,petrol:265,plugAt:35,reserve:15,chargeTo:100,startAt:'23:00',wkKm:null,sunKm:null,offRate:null,peakRate:null,wYears:3,wKm:30000,wCyc:null,minPer:3.46,unitPer:.03,timerTo:80};
+/* efficiency naape hue unit se nikalti hai */
+const derive=S=>{S.effi=S.volt*S.ah/1000/S.unitPer;return S};
+const slowEnd=to=>to>=95?18:0;
+function timer(from,to,S){const add=Math.max(0,to-from);return{add,mins:add?Math.round(add*S.minPer+slowEnd(to)):0,kwh:add*S.unitPer,cost:S.rate?add*S.unitPer*S.rate:null}}
+function measure(a,b,t1,t2,u){
+  if([a,b,u].some(x=>x===null)||!t1||!t2)return{error:'Paanchon readings likhein.'};
+  if(a<0||b>100||b-a<20)return{error:'Kam az kam 20% ka charge chahiye.'};
+  const m=mins({t1,t2});if(!m||!(u>0))return{error:'Time aur unit dobara dekhein.'};
+  const minPer=Math.round(m/(b-a)*1e4)/1e4,unitPer=Math.round(u/(b-a)*1e5)/1e5,w=u/(m/60)*1000;
+  if(w<200||w>900||unitPer<.02||unitPer>.045)return{error:'Readings aapas mein nahi milti ('+Math.round(w)+' watt, 100% par '+(unitPer*100).toFixed(1)+' unit). Dobara dekhein.'};
+  return{minPer,unitPer,w};
+}
 const OPT=['rate','claimed','wkKm','sunKm','offRate','peakRate','wCyc'];
 const num=x=>typeof x==='number'&&isFinite(x)?x:null;
 const day=d=>{const[a,b,c]=d.split('-').map(Number);return Date.UTC(a,b-1,c)/864e5};
@@ -119,7 +141,7 @@ function clean(id,x){
 }
 function mins(e){if(!e.t1||!e.t2)return null;const m=t=>{const[a,b]=t.split(':').map(Number);return a*60+b};const v=(m(e.t2)-m(e.t1)+1440)%1440;return v||null}
 function calc(list,S){
-  const cap=S.volt*S.ah/1000,ef=S.effi/100;let prev=null,cyc=S.cyc0||0,km=0,used=0;const sp=[],full=[];
+  const cap=S.volt*S.ah/1000,ef=S.effi/100;let prev=null,cyc=S.cyc0||0,km=0,used=0;const full=[];
   return list.slice().sort(order).map(e=>{
     const pre=e.type==='Charge'?e.plug:e.pct;
     if(!prev||e.type==='Start')prev={odo:e.odo,pct:pre};
@@ -133,7 +155,7 @@ function calc(list,S){
     if(!r.ok)r.flags.push('Battery % barh gayi, shayad koi charge likhna reh gaya. Ye row mileage mein shamil nahi.');
     if(r.range&&r.used>=5){if(used>0&&r.range<.9*km/used*100)r.flags.push('Range aapki average se 10% se zyada kam');}
     if(pre<S.reserve&&e.type!=='Start')r.flags.push('Battery '+S.reserve+'% se neeche gayi');
-    if(r.speed){if(sp.length&&r.speed<.85*sp.reduce((a,b)=>a+b)/sp.length)r.flags.push('Charging pehle se dheemi thi');sp.push(r.speed)}
+    if(r.speed){const n=60/S.minPer;if(r.speed<.85*n)r.flags.push('Charging naapi hui raftar se dheemi thi');if(r.speed>1.4*n)r.flags.push('Time ya battery % ghalat lagti hai, charger itna tez nahi')}
     if(r.added>0&&e.pct>=100){if(full.some(x=>day(e.d)-x<7))r.flags.push('7 din mein ek se zyada full charge');full.push(day(e.d))}
     const c0=cyc;cyc+=Math.max(0,r.added)/100;r.cyc=cyc;
     for(const m of[300,500,800,1000])if(c0<m&&cyc>=m)r.flags.push(m+' cycles poore, warranty card dekhein');
@@ -160,7 +182,7 @@ function usage(rows,S){
 }
 /* charge tonight if at the plug-in level, or if tomorrow's riding would go below the reserve */
 const due=(p,k,u,S)=>p<=S.plugAt+1e-9||p-u.km(k+1)/u.kpp<S.reserve-1e-9;
-const hours=(from,S)=>Math.max(0,S.chargeTo-from)/100*S.ah/S.amp+(S.chargeTo>=95?.3:0);
+const hours=(from,S)=>timer(from,S.chargeTo,S).mins/60;
 function nextCharge(rows,S){
   if(!rows.length)return null;const l=rows[rows.length-1];if(l.pct<=S.plugAt)return l.d;
   const u=usage(rows,S);if(!u)return null;let k=day(l.d),p=l.pct;if(due(p,k,u,S))return l.d;
@@ -181,9 +203,9 @@ function plan(rows,S,today,now){
   o.health=[1,2,3,5,8].map(y=>({y,a:Math.max(0,1-y*.023-y*o.cy*.0001),b:Math.max(0,1-y*.031-y*o.cy*.0001)}));
   return o;
 }
-function trip(km,u,S){const need=km/u.kpp+S.reserve;return{need,ok:need<=100,to:Math.min(100,Math.ceil(need/10-1e-9)*10),mins:need>100?(need-100)/(S.amp/S.ah*100)*60:0,max:(100-S.reserve)*u.kpp}}
+function trip(km,u,S){const need=km/u.kpp+S.reserve;return{need,ok:need<=100,to:Math.min(100,Math.ceil(need/10-1e-9)*10),mins:need>100?(need-100)*S.minPer:0,max:(100-S.reserve)*u.kpp}}
 /* returns {error} or {warn} or {} */
-function check(e,others,today){
+function check(e,others,today,S){
   if(!e.d)return{error:'Tareekh likhein.'};if(e.d>today)return{error:'Tareekh aane wale din ki hai, theek karein.'};
   if(e.odo===null||e.odo<0)return{error:'Odometer ki reading likhein.'};
   if(e.pct===null||e.pct<0||e.pct>100)return{error:'Battery % 0 se 100 ke darmiyan likhein.'};
@@ -196,6 +218,7 @@ function check(e,others,today){
     if(u<0)return{warn:'Pichli entry mein battery '+a.pct+'% thi, ab zyada hai. Kya koi charge likhna reh gaya?'};
     if(u===0&&k>5||u>=5&&k/u>2)return{warn:k.toFixed(1)+' km mein sirf '+u+'% battery lagi. Readings dobara dekh lein.'};
     if(u>=5&&k/u<.2)return{warn:k.toFixed(1)+' km mein '+u+'% battery lagi. Readings dobara dekh lein.'}}
+  if(S&&e.type==='Charge'){const m=mins(e),n=(e.pct-e.plug)*S.minPer;if(m&&m*1.4<n)return{warn:(e.pct-e.plug)+'% charge mein taqriban '+Math.floor(n/60)+'h '+Math.round(n%60)+'m lagte hain, aap ne '+Math.floor(m/60)+'h '+m%60+'m likha hai. Time aur % dobara dekh lein.'}}
   return{};
 }
 function parseRows(txt){
@@ -224,13 +247,13 @@ const n1=(x,k=1)=>x===null?'–':x.toLocaleString('en-US',{minimumFractionDigits
 const hm=m=>Math.floor(m/60)+'h '+String(m%60).padStart(2,'0')+'m';
 let db=null,raw=[],S={...DEF},rows=[],loaded=false,setLoaded=false,view='entry',type='Ride',edit=null,dateSet=false,warned='',period='all',shown=100,busy=false,sdirty=false,pending=null,delId=null;
 const FIELDS=['d','o','plug','p','t1','t2','kwh','mode','load','note'];
-const SF=[['rate','Bijli ka rate (Rs per unit)','Bill se dekh kar likhein'],['claimed','Company ki batai range (km)','Brochure ya dealer se'],['volt','Battery volt',''],['ah','Battery Ah',''],['amp','Charger ampere',''],['effi','Charging efficiency (%)','85 aam andaza hai'],['cyc0','Tracking se pehle ke cycles',''],['kml','Petrol bike ki average (km/l)','Muqable ke liye'],['petrol','Petrol ka rate (Rs/l)','Muqable ke liye']];
-const SF2=[['plugAt','Kitne % par charge lagana hai',''],['chargeTo','Kitne % tak charge karna hai','LFP ke liye 100% theek hai'],['reserve','Is % se neeche na jaye',''],['startAt','Charge shuru karne ka time','','time'],['wkKm','Peer se Hafta, rozana km','Khali ho to aapki average'],['sunKm','Itwar ke km','Khali ho to aapki average'],['offRate','Off-peak rate (Rs per unit)','Sirf agar meter mein ho'],['peakRate','Peak rate (Rs per unit)','Sirf agar meter mein ho'],['wYears','Warranty ke saal','Andaza hai, card dekhein'],['wKm','Warranty ke km','Andaza hai, card dekhein'],['wCyc','Warranty ke cycles','Agar card par likhe hon']];
+const SF=[['rate','Bijli ka rate (Rs per unit)','Bill se dekh kar likhein'],['claimed','Company ki batai range (km)','Brochure ya dealer se'],['volt','Battery volt',''],['ah','Battery Ah',''],['amp','Charger ampere',''],['cyc0','Tracking se pehle ke cycles',''],['kml','Petrol bike ki average (km/l)','Muqable ke liye'],['petrol','Petrol ka rate (Rs/l)','Muqable ke liye']];
+const SF2=[['timerTo','Timer ka aam target %',''],['plugAt','Kitne % par charge lagana hai',''],['chargeTo','Kitne % tak charge karna hai','LFP ke liye 100% theek hai'],['reserve','Is % se neeche na jaye',''],['startAt','Charge shuru karne ka time','','time'],['wkKm','Peer se Hafta, rozana km','Khali ho to aapki average'],['sunKm','Itwar ke km','Khali ho to aapki average'],['offRate','Off-peak rate (Rs per unit)','Sirf agar meter mein ho'],['peakRate','Peak rate (Rs per unit)','Sirf agar meter mein ho'],['wYears','Warranty ke saal','Andaza hai, card dekhein'],['wKm','Warranty ke km','Andaza hai, card dekhein'],['wCyc','Warranty ke cycles','Agar card par likhe hon']];
 const fld=([k,l,h,t])=>`<label for="s-${k}">${l}<small>${h||'&nbsp;'}</small><input id="s-${k}" ${t?'type="time"':'type="number" inputmode="decimal" step="any" min="0"'}></label>`;
 $('sg').innerHTML=SF.map(fld).join('');$('sg2').innerHTML=SF2.map(fld).join('');SF.push(...SF2);
 const fillS=()=>SF.forEach(([k])=>$('s-'+k).value=S[k]??'');
 
-function show(v,push){view=['entry','report','plan','log','setup'].includes(v)?v:'entry';for(const x of['entry','report','plan','log','setup'])$('v-'+x).hidden=x!==view;
+function show(v,push){view=['entry','timer','report','plan','log','setup'].includes(v)?v:'entry';for(const x of['entry','timer','report','plan','log','setup'])$('v-'+x).hidden=x!==view;
   document.querySelectorAll('#tabs button').forEach(b=>b.dataset.v===view?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'))}
 function setType(t){type=t;document.querySelectorAll('#types button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));
   const st=t==='Start';$('types').hidden=st;document.querySelectorAll('.c').forEach(e=>e.hidden=t!=='Charge');document.querySelectorAll('.r').forEach(e=>e.hidden=t!=='Ride');
@@ -240,7 +263,7 @@ function setType(t){type=t;document.querySelectorAll('#types button').forEach(b=
 function reset(){edit=null;dateSet=false;FIELDS.forEach(i=>$(i).value='');$('d').value=today();setType(raw.length||!loaded?'Ride':'Start')}
 
 function compute(){rows=calc(raw,S)}
-function render(){compute();head();report();drawPlan();log();
+function render(){compute();head();report();drawPlan();drawTimer();log();
   const l=rows[rows.length-1];$('oh').textContent=l?'Pichli reading '+l.odo+' km':'Meter par jo likha hai';$('save').disabled=!loaded||busy;$('ssave').disabled=!setLoaded||busy;
   if(loaded&&!edit&&!raw.length&&type!=='Start')setType('Start');if(raw.length&&!edit&&type==='Start')setType('Ride')}
 function head(){const l=rows[rows.length-1],o=(l?l.odo:0).toFixed(1).padStart(7,'0').replace('.','');
@@ -280,6 +303,16 @@ function report(){
 const clock=(t,m)=>{const[a,b]=t.split(':').map(Number),x=(a*60+b+Math.round(m))%1440,h=Math.floor(x/60);return(h%12||12)+':'+String(x%60).padStart(2,'0')+(h<12?' AM':' PM')};
 const nowV=()=>{const x=V('now');return x!==null&&x>=0&&x<=100?x:null};
 const cardText=o=>o.next?`${wd(o.next.d)} ${fd(o.next.d)} ko ${clock(S.startAt,0)} par charge lagayen, ${Math.round(o.next.end)}% se ${S.chargeTo}% tak, taqriban ${n1(o.next.h)} ghante${S.rate?', kharcha '+rs((S.chargeTo-o.next.end)/100*S.volt*S.ah/1000/(S.effi/100)*S.rate):''}. Mahine ke ${n1(o.cy/12)} cycles.`:'';
+let toSet=false,newF=null;
+function drawTimer(){if(!toSet)$('tto').value=S.timerTo;const a=V('tnow'),b=V('tto'),ok=x=>x!==null&&x>=0&&x<=100;
+  $('tnowf').textContent=`Abhi ka formula: har 10% par ${n1(S.minPer*10)} minute aur ${n1(S.unitPer*10,2)} unit. 100% par ${n1(S.unitPer*100,2)} unit.`;
+  if(!ok(b)){$('tout').textContent='Target 0 se 100 ke darmiyan likhein.';$('thead').textContent='';$('ttab').innerHTML='';return}
+  const t=ok(a)?timer(a,b,S):null,d=new Date();
+  if(!t)$('tout').textContent='Abhi ki battery % likhein, timer yahan aa jayega.';
+  else if(!t.add)$('tout').textContent='Battery pehle hi target par hai. Charge ki zaroorat nahi.';
+  else $('tout').innerHTML=`<div>Tuya mein countdown lagayein</div><div class="big" style="font-size:46px;margin:6px 0">${hm(t.mins)}</div><div>${t.add}% charge, ${n1(t.kwh,2)} unit${t.cost===null?'':', '+rs(t.cost)}. Abhi lagayein to ${clock(d.getHours()+':'+d.getMinutes(),t.mins)} par band hoga.</div>${slowEnd(b)?'<div class="mut">Aakhri hissa dheema hota hai, is liye 18 minute zyada rakhe hain. Ye andaza hai.</div>':''}`;
+  const L=[20,25,30,35,40,45,50,55,60,65,70].filter(x=>x<b);$('thead').textContent=L.length?b+'% tak ka timer':'';
+  $('ttab').innerHTML=L.length?'<table><thead><tr><th>Abhi</th><th>Timer</th><th>Unit</th><th>Kharcha</th></tr></thead><tbody>'+L.map(x=>{const q=timer(x,b,S);return`<tr><td>${x}%</td><td><strong>${hm(q.mins)}</strong></td><td>${n1(q.kwh,2)}</td><td>${rs(q.cost)}</td></tr>`}).join('')+'</tbody></table>':''}
 function drawPlan(){const o=plan(rows,S,today(),nowV());$('ptrip').hidden=!o;
   if(!o){$('ptitle').textContent='Charging plan';$('plan').innerHTML='<p>Plan banane ke liye kam az kam ek ride likhein.</p>';$('plan2').innerHTML='';return}
   const N=o.next,l=rows[rows.length-1];
@@ -309,7 +342,7 @@ const fail=e=>e&&e.code==='bad'?'Save nahi hua. Koi reading khali ya ghalat hai.
 $('f').onsubmit=async ev=>{ev.preventDefault();if(busy||!loaded)return;const E=m=>{$('err').textContent=m;$('err').hidden=false};
   if(!edit&&!dateSet)$('d').value=today();const c=type==='Charge',r=type==='Ride',old=edit&&raw.find(x=>x.id===edit);
   const e={d:$('d').value,type,odo:V('o'),pct:V('p'),plug:c?V('plug'):null,t1:c?$('t1').value:'',t2:c?$('t2').value:'',kwh:c?V('kwh'):null,mode:r?$('mode').value:'',load:r?$('load').value:'',note:$('note').value.trim(),at:old?old.at:Date.now()};
-  const k=check(e,raw.filter(x=>x.id!==edit),today()),sig=JSON.stringify([e.d,e.type,e.odo,e.pct,e.plug]);
+  const k=check(e,raw.filter(x=>x.id!==edit),today(),S),sig=JSON.stringify([e.d,e.type,e.odo,e.pct,e.plug,e.t1,e.t2]);
   if(k.error){warned='';$('save').textContent='Save karein';return E(k.error)}
   if(k.warn&&warned!==sig){warned=sig;$('save').textContent='Readings theek hain, save karein';return E(k.warn)}
   busy=true;$('save').disabled=true;$('save').textContent='Save ho raha hai…';$('err').hidden=true;
@@ -322,6 +355,11 @@ function done(id){const r=rows.find(x=>x.id===id);if(!r)return;let a=[];
     if(r.rcost&&r.dist)a.push('Is ride ki bijli '+rs(r.rcost)+', petrol par '+rs(r.dist/S.kml*S.petrol)+' lagte');
     if(r.added>0)a.push(r.added+'% charge hua, '+n1(r.wall,2)+' unit'+(r.cost?', '+rs(r.cost):'')+(r.mins?', '+hm(r.mins):''))}
   $('done').innerHTML='<h3 style="margin-top:0">Save ho gaya</h3><ul>'+[...a,...r.flags].map(x=>`<li>${esc(x)}</li>`).join('')+'</ul><button class="s" data-go="report">Report dekhein</button>';$('done').hidden=false}
+$('tnow').oninput=drawTimer;$('tto').oninput=()=>{toSet=true;drawTimer()};
+const MF=['m1','m2','mt1','mt2','mu'];MF.forEach(i=>$(i).oninput=()=>{newF=null;$('msave').hidden=true;$('mmsg').textContent=''});
+$('mgo').onclick=()=>{const m=measure(V('m1'),V('m2'),$('mt1').value,$('mt2').value,V('mu'));newF=m.error?null:m;$('msave').hidden=!newF||!setLoaded;
+  $('mmsg').textContent=m.error||`Naya formula: har 10% par ${n1(m.minPer*10)} minute aur ${n1(m.unitPer*10,2)} unit (${Math.round(m.w)} watt). Lagane se purane charges ka kharcha bhi badlega, jin mein meter ke unit nahi likhe.`};
+$('msave').onclick=async()=>{if(busy||!newF)return;busy=true;$('msave').disabled=true;try{await db.doc('config/main').set({...S,minPer:newF.minPer,unitPer:newF.unitPer});newF=null;MF.forEach(i=>$(i).value='');$('msave').hidden=true;$('mmsg').textContent='Naya formula lag gaya.'}catch(x){$('mmsg').textContent=fail(x)}busy=false;$('msave').disabled=false;render()};
 $('now').oninput=drawPlan;$('trip').oninput=()=>drawTrip(plan(rows,S,today(),nowV()));$('plan').onclick=async e=>{if(e.target.id!=='pcopy')return;try{await copyText(cardText(plan(rows,S,today(),nowV())));$('pmsg').textContent='Copy ho gaya.'}catch(x){$('pmsg').textContent='Copy nahi ho saka.'}};
 $('d').oninput=()=>dateSet=true;$('cancel').onclick=()=>{reset();show('log',1)};
 $('f').addEventListener('input',()=>{if(warned){warned='';$('save').textContent='Save karein';$('err').hidden=true}});
@@ -336,10 +374,10 @@ $('log').onclick=async e=>{const a=e.target.dataset.e,x=e.target.dataset.x;
 $('sf').oninput=()=>{sdirty=true;$('smsg').textContent=''};
 $('sf').onsubmit=async e=>{e.preventDefault();if(busy||!setLoaded)return;const n={...S};let bad='';
   for(const[k,l,,tm]of SF){if(tm){const x=$('s-'+k).value;if(!x){bad=l;break}n[k]=x;continue}
-    const v=V('s-'+k);if(v===null&&OPT.includes(k)){n[k]=null;continue}if(v===null||!isFinite(v)||v<0||(v===0&&!['cyc0','reserve','wkKm','sunKm'].includes(k))||(['effi','plugAt','chargeTo','reserve'].includes(k)&&v>100)){bad=l;break}n[k]=v}
+    const v=V('s-'+k);if(v===null&&OPT.includes(k)){n[k]=null;continue}if(v===null||!isFinite(v)||v<0||(v===0&&!['cyc0','reserve','wkKm','sunKm'].includes(k))||(['timerTo','plugAt','chargeTo','reserve'].includes(k)&&v>100)){bad=l;break}n[k]=v}
   if(!bad&&!(n.reserve<=n.plugAt&&n.plugAt<n.chargeTo))bad='Charge ki % (reserve sab se kam, phir charge lagane ki, phir charge karne ki)';
   $('serr').hidden=!bad;if(bad){$('serr').textContent=bad+': sahi number likhein.';return}
-  busy=true;$('ssave').disabled=true;try{await db.doc('config/main').set(n);S=n;sdirty=false;$('smsg').textContent='Setup save ho gaya.'}catch(x){$('serr').textContent=fail(x);$('serr').hidden=false}busy=false;render()};
+  busy=true;$('ssave').disabled=true;try{await db.doc('config/main').set(n);S=derive(n);sdirty=false;$('smsg').textContent='Setup save ho gaya.'}catch(x){$('serr').textContent=fail(x);$('serr').hidden=false}busy=false;render()};
 $('check').onclick=()=>{const{out,bad}=parseRows($('paste').value),add=[],all=raw.slice();let dup=0;
   out.forEach((e,i)=>{const{line,...x}=e;x.at=Date.now()+i;if(all.some(r=>r.d===x.d&&r.type===x.type&&r.odo===x.odo&&r.pct===x.pct)){dup++;return}
     if(x.type==='Start'&&all.some(r=>r.type==='Start')){bad.push('Line '+line+': Start pehle se maujood hai');return}
@@ -362,7 +400,7 @@ async function copyText(t){try{await navigator.clipboard.writeText(t)}catch(e){c
 const call=(fn,...a)=>new Promise((ok,no)=>google.script.run.withSuccessHandler(t=>{const o=JSON.parse(t);if(o.error)no({code:o.error});else ok(o)}).withFailureHandler(()=>no({code:'unavailable'}))[fn](...a));
 function take(o){raw=o.entries.map(x=>clean(x.id,x)).filter(Boolean);const x=o.config;S={...DEF};
   for(const k in DEF)if(k in x&&(k==='startAt'?/^\d\d:\d\d$/.test(x[k]):num(x[k])!==null||OPT.includes(k)&&x[k]===null))S[k]=x[k];
-  if(!sdirty)fillS();loaded=setLoaded=true;$('sheet').href=o.url;$('sheet').target='_blank';$('sheet').hidden=false;const lost=o.entries.length-raw.length;
+  derive(S);if(!sdirty)fillS();loaded=setLoaded=true;$('sheet').href=o.url;$('sheet').target='_blank';$('sheet').hidden=false;const lost=o.entries.length-raw.length;
   net(lost?lost+' row Google Sheet mein adhoori hai, is liye hisaab mein shamil nahi. Tareekh, odometer aur battery % dekhein.':'')}
 db={doc:p=>{const ref={id:p.split('/')[1],set:async d=>{if(p.startsWith('config'))return take(await call('saveConfig',JSON.stringify(d)));
     const o=await call('saveEntries',JSON.stringify([{...d,id:ref.id}]));ref.id=o.ids[0];take(o)},delete:async()=>take(await call('deleteEntry',ref.id))};return ref},

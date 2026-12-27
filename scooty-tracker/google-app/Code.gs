@@ -2,7 +2,7 @@
 var COLS = ['id', 'd', 'type', 'odo', 'plug', 'pct', 't1', 't2', 'kwh', 'mode', 'load', 'note', 'at'];
 var HEAD = ['ID', 'Date', 'Type', 'Odometer km', 'Battery % plug-in', 'Battery % now / unplug', 'Charge start', 'Charge end', 'Meter kWh', 'Mode', 'Load', 'Note', 'Saved at'];
 var NUMS = ['odo', 'plug', 'pct', 'kwh', 'at'];
-var KEYS = ['volt', 'ah', 'amp', 'effi', 'rate', 'claimed', 'cyc0', 'kml', 'petrol', 'plugAt', 'reserve', 'chargeTo', 'startAt', 'wkKm', 'sunKm', 'offRate', 'peakRate', 'wYears', 'wKm', 'wCyc'];
+var KEYS = ['volt', 'ah', 'amp', 'effi', 'rate', 'claimed', 'cyc0', 'kml', 'petrol', 'plugAt', 'reserve', 'chargeTo', 'startAt', 'wkKm', 'sunKm', 'offRate', 'peakRate', 'wYears', 'wKm', 'wCyc', 'minPer', 'unitPer', 'timerTo'];
 var FIRST = [
   ['start-2026-11-30', '2026-11-30', 'Start', 2, '', 100, '', '', '', '', '', 'Delivery', 1],
   ['charge-2026-12-07', '2026-12-07', 'Charge', 47, 43, 100, '19:50', '22:35', '', '', '', '', 2],
