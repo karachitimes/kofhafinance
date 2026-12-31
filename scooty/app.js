@@ -17,23 +17,40 @@ const fillS=()=>SF.forEach(([k])=>$('s-'+k).value=S[k]??'');
 
 function show(v,push){view=['entry','timer','report','plan','log','setup'].includes(v)?v:'entry';for(const x of['entry','timer','report','plan','log','setup'])$('v-'+x).hidden=x!==view;
   document.querySelectorAll('#tabs button').forEach(b=>b.dataset.v===view?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'))}
+/* charge ke 2 hisse: start = plug lagaya, end = plug nikala, full = dono ek saath */
+let stage='start',tSet=false;
+const nowT=()=>new Date().toTimeString().slice(0,5);
+const saveTxt=()=>type==='Charge'?{start:'⚡ Charging shuru, save karein',end:'Charging khatam, save karein',full:'Save karein'}[stage]:'Save karein';
+const SHOW={start:['d','o','plug','t1'],end:['p','t2','kwh'],full:['d','o','plug','p','t1','t2','kwh']};
+const lab=i=>document.querySelector('label[for='+i+']');
+function setStage(x){stage=x;const c=type==='Charge',on=c?SHOW[x]:['d','o','p'];['d','o','plug','p','t1','t2','kwh'].forEach(i=>lab(i).hidden=!on.includes(i));
+  $('full').hidden=!c||x!=='start';if(c&&!edit&&!tSet)$('t1').value=!$('d').value||$('d').value===today()?nowT():'';
+  if(c&&x==='end')$('etitle').textContent='Charging khatam';$('save').textContent=saveTxt()}
 function setType(t){type=t;document.querySelectorAll('#types button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));
-  const st=t==='Start';$('types').hidden=st;document.querySelectorAll('.c').forEach(e=>e.hidden=t!=='Charge');document.querySelectorAll('.r').forEach(e=>e.hidden=t!=='Ride');
+  const st=t==='Start';$('types').hidden=st;document.querySelectorAll('.r').forEach(e=>e.hidden=t!=='Ride');
   $('pl').textContent=t==='Charge'?'Battery % plug nikaalte waqt':'Battery % ab';$('ph').textContent=t==='Charge'?'Charge khatam hone par':st?'Tracking shuru karte waqt':'Ride khatam hone par';
   $('dh').textContent=t==='Charge'?'Jis din charge shuru kiya':st?'Jis din se tracking shuru':'Jis din ride ki';
-  $('etitle').textContent=edit?'Entry theek karein':st?'Pehli reading likhein':'Nayi entry';$('cancel').hidden=!edit;warned='';$('err').hidden=true;$('save').textContent='Save karein'}
-function reset(){$('extra').open=false;edit=null;dateSet=false;FIELDS.forEach(i=>$(i).value='');$('d').value=today();setType(raw.length||!loaded?'Ride':'Start')}
+  $('etitle').textContent=edit?'Entry theek karein':st?'Pehli reading likhein':'Nayi entry';$('cancel').hidden=!edit;warned='';$('err').hidden=true;setStage(edit?'full':'start')}
+function reset(){$('extra').open=false;edit=null;dateSet=tSet=false;FIELDS.forEach(i=>$(i).value='');$('d').value=today();setType(raw.length||!loaded?'Ride':'Start')}
 
 function compute(){rows=calc(raw,S)}
-function render(){compute();head();week();report();drawPlan();drawTimer();log();
+function render(){compute();head();drawOpen();week();report();drawPlan();drawTimer();log();
   const l=rows[rows.length-1];$('oh').textContent=l?'Pichli reading '+l.odo+' km':'Meter par jo likha hai';$('save').disabled=!loaded||busy;$('ssave').disabled=!setLoaded||busy;
   if(loaded&&!edit&&!raw.length&&type!=='Start')setType('Start');if(raw.length&&!edit&&type==='Start')setType('Ride')}
 function head(){const l=rows[rows.length-1],o=(l?l.odo:0).toFixed(1).padStart(7,'0').replace('.','');
   $('odo').innerHTML=[...o].map(c=>`<i>${esc(c)}</i>`).join('');$('odo').setAttribute('aria-label',l?l.odo+' km':'abhi koi reading nahi');
   const p=l?Math.min(100,Math.max(0,l.pct)):0;$('bpct').textContent=l?p+'%':'–';$('ring').style.setProperty('--p',p);$('ring').dataset.l=p<=S.reserve?'low':p<=S.plugAt?'mid':'ok';
   if(!l){$('btxt').textContent=loaded?'Pehli reading likhein to yahan battery dikhegi.':'Data aa raha hai…';return}
+  if(l.open){$('btxt').textContent=`⚡ Charging chal rahi hai: ${l.plug}% par lagayi${l.t1?', '+clock(l.t1,0):''} (${fd(l.d)}).`;return}
   const n=nextCharge(rows,S),t=today();
   $('btxt').textContent=`Battery ${l.pct}% (${fd(l.d)}). `+(!n?'Ek ride likhein to agle charge ka din bataunga.':n===l.d?'Aaj raat charge lagayen.':n<t?`Andaza tha ke ${fd(n)} tak charge chahiye hoga. Meter dekh kar nayi reading likhein.`:`Agla charge: ${wd(n)}, ${fd(n)} ki raat (andaza).`)}
+/* adhoore charge ka card: andaza aur "khatam" ka button */
+function drawOpen(){$('open').innerHTML=edit?'':rows.filter(r=>r.open).map(r=>{let m='';
+  if(r.t1){const el=(Date.now()-new Date(r.d+'T'+r.t1).getTime())/6e4,p=r.plug+el/S.minPer;
+    if(el>=0&&p<100){m='Agar plug laga hua hai to ab taqriban <strong>'+Math.floor(p)+'%</strong> hogi.';const T=timer(r.plug,S.timerTo,S);if(T.mins>el)m+=' '+S.timerTo+'% taqriban '+clock(r.t1,T.mins)+' par.'}
+    else if(el>=0)m='Ab tak battery full ho jani chahiye.'}
+  return`<div class="ok" style="margin:0 0 20px"><h3 style="margin-top:0">⚡ Charging chal rahi hai</h3><p>${r.plug}% par lagayi, ${fd(r.d)}${r.t1?' '+clock(r.t1,0):''}, ${r.odo} km. ${m}</p>${canEdit?`<button class="go" data-end="${esc(r.id)}">Charging khatam, reading likhein</button>`:''}</div>`}).join('')}
+function endCharge(id){const r=raw.find(q=>q.id===id);if(!r)return;startEdit(r);setStage('end');$('extra').open=false;const el=r.t1?(Date.now()-new Date(r.d+'T'+r.t1).getTime())/36e5:99;if(!r.t2&&el>=0&&el<12)$('t2').value=nowT();$('p').focus()}
 function week(){const k=day(today()),a=k-(new Date(k*864e5).getUTCDay()+6)%7,R=rows.filter(r=>r.d>=fromDay(a)&&r.d<=fromDay(a+6)),t=total(R,S);$('week').hidden=!R.length||!!edit;
   $('week').innerHTML=[[n1(t.km),'km is hafte'],[S.rate?rs(t.rcost):n1(t.bat,2),S.rate?'bijli':'unit'],[S.rate?rs(t.saved):rs(t.petrol),S.rate?'bachat':'petrol lagta']].map(([v,l])=>`<div class="card"><b>${esc(v)}</b><span>${l}</span></div>`).join('')}
 function range(){const t=today(),k=day(t),[y,m]=t.split('-').map(Number),M=(a,b)=>new Date(Date.UTC(a,b,1)).getTime()/864e5;
@@ -77,8 +94,8 @@ function drawTimer(){if(!toSet)$('tto').value=S.timerTo;const a=V('tnow'),b=V('t
   else $('tout').innerHTML=`<div>Tuya mein countdown lagayein</div><div class="big" style="font-size:46px;margin:6px 0">${hm(t.mins)}</div><div>${t.add}% charge, ${n1(t.kwh,2)} unit${t.cost===null?'':', '+rs(t.cost)}. Abhi lagayein to ${clock(d.getHours()+':'+d.getMinutes(),t.mins)} par band hoga.</div>${slowEnd(b)?'<div class="mut">Aakhri hissa dheema hota hai, is liye 18 minute zyada rakhe hain. Ye andaza hai.</div>':''}`;
   const L=[20,25,30,35,40,45,50,55,60,65,70].filter(x=>x<b);$('thead').textContent=L.length?b+'% tak ka timer':'';
   $('ttab').innerHTML=L.length?'<table><thead><tr><th>Abhi</th><th>Timer</th><th>Unit</th><th>Kharcha</th></tr></thead><tbody>'+L.map(x=>{const q=timer(x,b,S);return`<tr><td>${x}%</td><td><strong>${hm(q.mins)}</strong></td><td>${n1(q.kwh,2)}</td><td>${rs(q.cost)}</td></tr>`}).join('')+'</tbody></table>':''}
-function drawPlan(){const o=plan(rows,S,today(),nowV());$('ptrip').hidden=!o;
-  if(!o){$('ptitle').textContent='Charging plan';$('plan').innerHTML='<p>Plan banane ke liye kam az kam ek ride likhein.</p>';$('plan2').innerHTML='';return}
+function drawPlan(){const ch=rows.length&&rows[rows.length-1].open&&nowV()===null,o=ch?null:plan(rows,S,today(),nowV());$('ptrip').hidden=!o;
+  if(!o){$('ptitle').textContent=ch?'⚡ Charging chal rahi hai':'Charging plan';$('plan').innerHTML=ch?'<p>Charging khatam hone ki reading likhein, phir agla plan yahan ban jayega.</p>':'<p>Plan banane ke liye kam az kam ek ride likhein.</p>';$('plan2').innerHTML='';return}
   const N=o.next,l=rows[rows.length-1];
   $('ptitle').textContent=N?(N.d===today()?'Aaj raat charge lagayen':'Agla charge '+wd(N.d)+' '+fd(N.d)+' ki raat'):'Agle 14 din charge ki zaroorat nahi';
   let h=o.stale?`<div class="msg">Aakhri reading ${fd(l.d)} ki hai. Ye plan us waqt ki ${l.pct}% battery maan kar bana hai. Upar abhi ki % likhein.</div>`:'';
@@ -98,23 +115,25 @@ function drawTrip(o){const k=V('trip');if(!o)return;if(k===null||!(k>0)){$('trip
 function log(){const q=$('flt').value,L=rows.filter(r=>!q||r.type===q).reverse();$('more').hidden=L.length<=shown;
   if(!L.length){$('log').innerHTML='<p>Abhi koi entry nahi.</p>';return}
   const H=['Tareekh','Kaam','Odometer','Battery','Chale','km/kWh','Unit','Waqt','Kharcha','Note',''];
-  $('log').innerHTML='<table class="stack"><thead><tr>'+H.map(x=>`<th>${x}</th>`).join('')+'</tr></thead><tbody>'+L.slice(0,shown).map(r=>{const C=[fd(r.d),r.type,r.odo+' km',r.type==='Charge'?r.plug+'% → '+r.pct+'%':r.pct+'%',r.dist?n1(r.dist)+' km':'',r.eff?n1(r.eff):'',r.wall?n1(r.wall,2):'',r.mins?hm(r.mins):'',r.cost?rs(r.cost):'',[r.mode,r.load,r.note,...r.flags].filter(Boolean).join('. ')];
+  $('log').innerHTML='<table class="stack"><thead><tr>'+H.map(x=>`<th>${x}</th>`).join('')+'</tr></thead><tbody>'+L.slice(0,shown).map(r=>{const C=[fd(r.d),r.type,r.odo+' km',r.open?r.plug+'% → chal rahi hai':r.type==='Charge'?r.plug+'% → '+r.pct+'%':r.pct+'%',r.dist?n1(r.dist)+' km':'',r.eff?n1(r.eff):'',r.wall?n1(r.wall,2):'',r.mins?hm(r.mins):'',r.cost?rs(r.cost):'',[r.mode,r.load,r.note,...r.flags].filter(Boolean).join('. ')];
     return'<tr>'+C.map((c,i)=>`<td data-l="${H[i]}">${esc(c)}</td>`).join('')+(canEdit?`<td data-l=""><span class="row"><button class="s" data-e="${esc(r.id)}">Edit</button>${role==='admin'?`<button class="s" data-x="${esc(r.id)}">${delId===r.id?'Pakka delete?':'Delete'}</button>`:''}</span></td>`:'')+'</tr>'}).join('')+'</tbody></table>'}
 
 const V=i=>$(i).value.trim()===''?null:Number($(i).value);
 const fail=e=>e&&e.code==='forbidden'?'Ye kaam sirf admin kar sakta hai.':e&&e.code==='auth'?'Dobara login karein.':e&&e.code==='bad'?'Save nahi hua. Koi reading khali ya ghalat hai.':'Save nahi hua. Internet dekh kar dobara dabayen, aapka likha hua mehfooz hai.';
 $('f').onsubmit=async ev=>{ev.preventDefault();if(busy||!loaded)return;const E=m=>{$('err').textContent=m;$('err').hidden=false};
-  if(!edit&&!dateSet)$('d').value=today();const c=type==='Charge',r=type==='Ride',old=edit&&raw.find(x=>x.id===edit);
-  const e={d:$('d').value,type,odo:V('o'),pct:V('p'),plug:c?V('plug'):null,t1:c?$('t1').value:'',t2:c?$('t2').value:'',kwh:c?V('kwh'):null,mode:r?$('mode').value:'',load:r?$('load').value:'',note:$('note').value.trim(),at:old?old.at:Date.now()};
+  if(!edit&&!dateSet)$('d').value=today();const c=type==='Charge',st=c&&stage==='start',r=type==='Ride',old=edit&&raw.find(x=>x.id===edit);
+  const e={d:$('d').value,type,odo:V('o'),pct:st?null:V('p'),plug:c?V('plug'):null,t1:c?$('t1').value:'',t2:c&&!st?$('t2').value:'',kwh:c&&!st?V('kwh'):null,mode:r?$('mode').value:'',load:r?$('load').value:'',note:$('note').value.trim(),at:old?old.at:Date.now()};
+  if(c&&stage==='end'&&e.pct===null)return E('Battery % plug nikaalte waqt likhein.');
   const k=check(e,raw.filter(x=>x.id!==edit),today(),S),sig=JSON.stringify([e.d,e.type,e.odo,e.pct,e.plug,e.t1,e.t2]);
-  if(k.error){warned='';$('save').textContent='Save karein';return E(k.error)}
+  if(k.error){warned='';$('save').textContent=saveTxt();return E(k.error)}
   if(k.warn&&warned!==sig){warned=sig;$('save').textContent='Readings theek hain, save karein';return E(k.warn)}
   busy=true;$('save').disabled=true;$('save').textContent='Save ho raha hai…';$('err').hidden=true;
   try{const ref=edit?db.doc('entries/'+edit):db.collection('entries').doc();await ref.set(e);const id=ref.id;busy=false;
     raw=[...raw.filter(x=>x.id!==id),{...e,id}];reset();render();done(id)}
-  catch(x){busy=false;$('save').disabled=false;$('save').textContent='Save karein';E(fail(x))}};
+  catch(x){busy=false;$('save').disabled=false;$('save').textContent=saveTxt();E(x&&x.code==='bad'&&e.pct===null?'Save nahi hua. Google Apps Script mein nayi Code.gs lagayein aur New version deploy karein.':fail(x))}};
 function done(id){const r=rows.find(x=>x.id===id);if(!r)return;let a=[];
   if(r.type==='Start')a=['Shuruaati reading save ho gayi.'];
+  else if(r.open){const T=timer(r.plug,S.timerTo,S);a=['Charging '+r.plug+'% se shuru likh li.'];if(T.add)a.push('Tuya mein '+S.timerTo+'% tak ka timer: '+hm(T.mins)+(r.t1?', yani '+clock(r.t1,T.mins)+' tak':''));a.push('Khatam hone par upar "Charging khatam" dabayen')}
   else{if(r.dist)a.push(n1(r.dist)+' km chale'+(r.used>0?', '+r.used+'% battery lagi':''));if(r.eff)a.push(n1(r.eff)+' km/kWh, 100% par range '+n1(r.range)+' km');
     if(r.rcost&&r.dist)a.push('Is ride ki bijli '+rs(r.rcost)+', petrol par '+rs(r.dist/S.kml*S.petrol)+' lagte');
     if(r.added>0)a.push(r.added+'% charge hua, '+n1(r.wall,2)+' unit'+(r.cost?', '+rs(r.cost):'')+(r.mins?', '+hm(r.mins):''))}
@@ -125,15 +144,19 @@ $('mgo').onclick=()=>{const m=measure(V('m1'),V('m2'),$('mt1').value,$('mt2').va
   $('mmsg').textContent=m.error||`Naya formula: har 10% par ${n1(m.minPer*10)} minute aur ${n1(m.unitPer*10,2)} unit (${Math.round(m.w)} watt). Lagane se purane charges ka kharcha bhi badlega, jin mein meter ke unit nahi likhe.`};
 $('msave').onclick=async()=>{if(busy||!newF)return;busy=true;$('msave').disabled=true;try{await db.doc('config/main').set({...S,minPer:newF.minPer,unitPer:newF.unitPer});newF=null;MF.forEach(i=>$(i).value='');$('msave').hidden=true;$('mmsg').textContent='Naya formula lag gaya.'}catch(x){$('mmsg').textContent=fail(x)}busy=false;$('msave').disabled=false;render()};
 $('now').oninput=drawPlan;$('trip').oninput=()=>drawTrip(plan(rows,S,today(),nowV()));$('plan').onclick=async e=>{if(e.target.id!=='pcopy')return;try{await copyText(cardText(plan(rows,S,today(),nowV())));$('pmsg').textContent='Copy ho gaya.'}catch(x){$('pmsg').textContent='Copy nahi ho saka.'}};
-$('d').oninput=()=>dateSet=true;$('cancel').onclick=()=>{reset();show('log',1)};
-$('f').addEventListener('input',()=>{if(warned){warned='';$('save').textContent='Save karein';$('err').hidden=true}});
+$('d').oninput=()=>{dateSet=true;if(type==='Charge'&&!edit&&!tSet)$('t1').value=$('d').value===today()?nowT():''};$('cancel').onclick=()=>{const v=stage==='end'&&type==='Charge'?'entry':'log';reset();week();drawOpen();show(v)};
+$('f').addEventListener('input',()=>{if(warned){warned='';$('save').textContent=saveTxt();$('err').hidden=true}});
 $('types').onclick=e=>{const b=e.target.closest('button');if(b)setType(b.dataset.t)};
 $('tabs').onclick=e=>{const b=e.target.closest('button');if(b){show(b.dataset.v);scrollTo(0,0)}};
 document.addEventListener('click',e=>{const g=e.target.dataset&&e.target.dataset.go;if(g)show(g,1)});
 $('periods').onclick=e=>{const p=e.target.dataset.p;if(p){period=p;$('cmsg').textContent='';report()}};$('from').onchange=$('to').onchange=report;
 $('flt').onchange=()=>{shown=100;log()};$('more').onclick=()=>{shown+=100;log()};
+function startEdit(r){edit=r.id;dateSet=true;setType(r.type);const m={d:r.d,o:r.odo,plug:r.plug,p:r.pct,t1:r.t1,t2:r.t2,kwh:r.kwh,mode:r.mode,load:r.load,note:r.note};FIELDS.forEach(i=>$(i).value=m[i]??'');$('extra').open=true;week();drawOpen();$('done').hidden=true;show('entry',1);scrollTo(0,0)}
+$('open').onclick=e=>{const i=e.target.dataset.end;if(i)endCharge(i)};
+$('full').onclick=()=>{setStage('full');$('p').focus()};
+$('t1').oninput=()=>tSet=true;
 $('log').onclick=async e=>{const a=e.target.dataset.e,x=e.target.dataset.x;
-  if(a){const r=raw.find(q=>q.id===a);if(!r)return;edit=a;dateSet=true;setType(r.type);const m={d:r.d,o:r.odo,plug:r.plug,p:r.pct,t1:r.t1,t2:r.t2,kwh:r.kwh,mode:r.mode,load:r.load,note:r.note};FIELDS.forEach(i=>$(i).value=m[i]??'');$('extra').open=true;week();$('done').hidden=true;show('entry',1);scrollTo(0,0)}
+  if(a){const r=raw.find(q=>q.id===a);if(r)startEdit(r)}
   if(x){if(delId!==x){delId=x;return log()}delId=null;e.target.disabled=true;try{await db.doc('entries/'+x).delete();raw=raw.filter(q=>q.id!==x);if(edit===x)reset();render();net('')}catch(q){net('Delete nahi hua. Dobara koshish karein.');log()}}};
 $('sf').oninput=()=>{sdirty=true;$('smsg').textContent=''};
 $('sf').onsubmit=async e=>{e.preventDefault();if(busy||!setLoaded)return;const n={...S};let bad='';
@@ -155,7 +178,7 @@ $('copy').onclick=async()=>{const R=inP(),t=total(R,S),L=['Evee S1 Air report: '
   try{await copyText(L.join('\n'));$('cmsg').textContent='Copy ho gayi, WhatsApp mein paste karein.'}catch(e){$('cmsg').textContent='Copy nahi ho saki.'}};
 $('csv').onclick=async()=>{const q=v=>{v=v===null||v===undefined?'':typeof v==='number'?String(Math.round(v*1000)/1000):/^[=+\-@\t]/.test(v)?"'"+v:v;return'"'+v.replace(/"/g,'""')+'"'};
   const H=['Date','Type','Odometer km','Battery % before','Battery % after','Start time','End time','Distance km','% used','Battery kWh used','km/kWh','Range at 100% km','Charge minutes','% added','kWh from wall','Charging cost Rs','Cycles total','Mode','Load','Note'];
-  const data='\ufeff'+[H,...inP().map(r=>[r.d,r.type,r.odo,r.type==='Charge'?r.plug:r.pct+r.used,r.pct,r.t1,r.t2,r.dist,r.used,r.bat,r.eff,r.range,r.mins,r.added,r.wall,r.cost,r.cyc,r.mode,r.load,r.note])].map(a=>a.map(q).join(',')).join('\r\n');
+  const data='\ufeff'+[H,...inP().map(r=>[r.d,r.type,r.odo,r.type==='Charge'?r.plug:r.pct+r.used,r.open?null:r.pct,r.t1,r.t2,r.dist,r.used,r.bat,r.eff,r.range,r.mins,r.added,r.wall,r.cost,r.cyc,r.mode,r.load,r.note])].map(a=>a.map(q).join(',')).join('\r\n');
   try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'text/csv'}));a.download='scooty-report-'+today()+'.csv';a.target='_self';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);$('cmsg').textContent='File ban gayi, downloads mein dekhein.'}catch(e){$('cmsg').textContent='File nahi ban saki. Google Sheet kholein, saara data wahan hai.'}};
 function net(m){$('net').textContent=m;$('net').hidden=!m}
 
@@ -196,6 +219,7 @@ $('lf').onsubmit=async e=>{e.preventDefault();const E=m=>{$('lerr').textContent=
 $('api').onchange=()=>{store.set('names',null);names()};
 $('logout').onclick=()=>logout();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!busy&&Date.now()-last>60000)load()});
+setInterval(()=>{if(!document.hidden&&!edit&&rows.some(r=>r.open))drawOpen()},60000);
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js');
 fillS();reset();show('entry');gate(!token);
 if(token){try{const c=JSON.parse(store.get('data'));if(c)take(c)}catch(e){}}

@@ -20,21 +20,22 @@
 <main>
 <div class="msg" id="net" role="status" hidden></div>
 
-<section id="v-entry"><div class="week" id="week" hidden></div><h2 id="etitle">Nayi entry</h2>
+<section id="v-entry"><div id="open"></div><div class="week" id="week" hidden></div><h2 id="etitle">Nayi entry</h2>
 <div class="seg" id="types"><button type="button" data-t="Ride"><span aria-hidden="true">🛣️</span>Ride ki</button><button type="button" data-t="Charge"><span aria-hidden="true">⚡</span>Charge kiya</button></div>
 <form id="f" novalidate><div class="grid">
 <label for="d">Tareekh<small id="dh">Jis din ride ki</small><input id="d" type="date"></label>
 <label for="o">Odometer (km)<small id="oh">Meter par jo likha hai</small><input id="o" type="number" inputmode="decimal" step="any" min="0"></label>
 <label for="plug" class="c">Battery % plug lagate waqt<small>Charge shuru hone se pehle</small><input id="plug" type="number" inputmode="numeric" min="0" max="100"></label>
 <label for="p"><span id="pl">Battery % ab</span><small id="ph">Ride khatam hone par</small><input id="p" type="number" inputmode="numeric" min="0" max="100"></label>
-<label for="t1" class="c">Charge shuru<small>Zaroori nahi</small><input id="t1" type="time"></label>
-<label for="t2" class="c">Charge khatam<small>Zaroori nahi</small><input id="t2" type="time"></label>
+<label for="t1" class="c">Charge shuru<small>Jis waqt plug lagaya</small><input id="t1" type="time"></label>
+<label for="t2" class="c">Charge khatam<small>Jis waqt plug nikala ya timer band hua</small><input id="t2" type="time"></label>
+<label for="kwh" class="c">Tuya ke unit (kWh)<small>Tuya par jo likha ho, zaroori nahi</small><input id="kwh" type="number" inputmode="decimal" step="any" min="0"></label>
 </div>
-<details id="extra"><summary>Mazeed (zaroori nahi)</summary><div class="grid"><label for="kwh" class="c">Meter ke unit (kWh)<small>Sirf agar alag meter ho</small><input id="kwh" type="number" inputmode="decimal" step="any" min="0"></label>
-<label for="mode" class="r">Mode<small>Zaroori nahi</small><select id="mode"><option value="">–</option><option>Eco</option><option>Normal</option><option>Sport</option></select></label>
+<details id="extra"><summary>Mazeed (zaroori nahi)</summary><div class="grid"><label for="mode" class="r">Mode<small>Zaroori nahi</small><select id="mode"><option value="">–</option><option>Eco</option><option>Normal</option><option>Sport</option></select></label>
 <label for="load" class="r">Sawari<small>Zaroori nahi</small><select id="load"><option value="">–</option><option>Solo</option><option>Pillion</option></select></label>
 <label for="note">Note<small>Zaroori nahi</small><input id="note" maxlength="200"></label>
 </div></details>
+<button type="button" class="s" id="full" style="margin-top:14px" hidden>Charge khatam ho chuka hai? Poori entry likhein</button>
 <div class="msg" id="err" role="alert" hidden></div>
 <div class="row" style="margin-top:18px"><button class="go" id="save" disabled>Save karein</button><button type="button" id="cancel" hidden>Cancel</button></div></form>
 <div class="ok" id="done" role="status" hidden></div></section>

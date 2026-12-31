@@ -170,8 +170,10 @@ function reply_(s, me, more) {
 function bad_(e) {
   var pc = function (v) { return typeof v === 'number' && v >= 0 && v <= 100; };
   if (!e || !/^\d{4}-\d\d-\d\d$/.test(e.d) || ['Start', 'Ride', 'Charge'].indexOf(e.type) < 0) return true;
-  if (typeof e.odo !== 'number' || !(e.odo >= 0) || !pc(e.pct)) return true;
-  return e.type === 'Charge' && (!pc(e.plug) || e.pct <= e.plug);
+  if (typeof e.odo !== 'number' || !(e.odo >= 0)) return true;
+  /* charging abhi chal rahi hai: khatam ki % baad mein aayegi */
+  if (e.type === 'Charge' && e.pct === null) return !pc(e.plug);
+  return !pc(e.pct) || (e.type === 'Charge' && (!pc(e.plug) || e.pct <= e.plug));
 }
 
 function row_(e, id) {

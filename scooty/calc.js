@@ -17,15 +17,18 @@ const day=d=>{const[a,b,c]=d.split('-').map(Number);return Date.UTC(a,b-1,c)/864
 const fromDay=n=>new Date(n*864e5).toISOString().slice(0,10);
 const order=(a,b)=>a.d<b.d?-1:a.d>b.d?1:a.odo-b.odo||a.at-b.at;
 function clean(id,x){
-  if(!x||!/^\d{4}-\d\d-\d\d$/.test(x.d)||num(x.odo)===null||num(x.pct)===null||!['Start','Ride','Charge'].includes(x.type))return null;
+  if(!x||!/^\d{4}-\d\d-\d\d$/.test(x.d)||num(x.odo)===null||!['Start','Ride','Charge'].includes(x.type))return null;
+  if(num(x.pct)===null&&x.type!=='Charge')return null;
   if(x.type==='Charge'&&num(x.plug)===null)return null;
   const s=k=>typeof x[k]==='string'?x[k]:'';
-  return{id,d:x.d,type:x.type,odo:x.odo,pct:x.pct,plug:num(x.plug),t1:s('t1'),t2:s('t2'),kwh:num(x.kwh),mode:s('mode'),load:s('load'),note:s('note'),at:num(x.at)||0};
+  return{id,d:x.d,type:x.type,odo:x.odo,pct:num(x.pct),plug:num(x.plug),t1:s('t1'),t2:s('t2'),kwh:num(x.kwh),mode:s('mode'),load:s('load'),note:s('note'),at:num(x.at)||0};
 }
 function mins(e){if(!e.t1||!e.t2)return null;const m=t=>{const[a,b]=t.split(':').map(Number);return a*60+b};const v=(m(e.t2)-m(e.t1)+1440)%1440;return v||null}
 function calc(list,S){
   const cap=S.volt*S.ah/1000,ef=S.effi/100;let prev=null,cyc=S.cyc0||0,km=0,used=0;const full=[];
-  return list.slice().sort(order).map(e=>{
+  return list.slice().sort(order).map(x=>{
+    /* open = charging chal rahi hai, khatam ki % abhi nahi likhi */
+    const open=x.type==='Charge'&&x.pct===null,e=open?{...x,pct:x.plug,open}:x;
     const pre=e.type==='Charge'?e.plug:e.pct;
     if(!prev||e.type==='Start')prev={odo:e.odo,pct:pre};
     const r={...e,pre,dist:e.odo-prev.odo,used:prev.pct-pre,flags:[]};
@@ -91,17 +94,19 @@ function trip(km,u,S){const need=km/u.kpp+S.reserve;return{need,ok:need<=100,to:
 function check(e,others,today,S){
   if(!e.d)return{error:'Tareekh likhein.'};if(e.d>today)return{error:'Tareekh aane wale din ki hai, theek karein.'};
   if(e.odo===null||e.odo<0)return{error:'Odometer ki reading likhein.'};
-  if(e.pct===null||e.pct<0||e.pct>100)return{error:'Battery % 0 se 100 ke darmiyan likhein.'};
-  if(e.type==='Charge'){if(e.plug===null||e.plug<0||e.plug>100)return{error:'Plug lagate waqt ki battery % likhein.'};if(e.pct<=e.plug)return{error:'Charge ke baad ki % pehle se zyada honi chahiye.'};if(!e.t1!==!e.t2)return{error:'Charge ka shuru aur khatam, dono time likhein ya dono khali chhorein.'};if(e.kwh!==null&&e.kwh<=0)return{error:'Meter ke unit 0 se zyada hon, ya khana khali chhorein.'}}
+  const open=e.type==='Charge'&&e.pct===null;
+  if(!open&&(e.pct===null||e.pct<0||e.pct>100))return{error:'Battery % 0 se 100 ke darmiyan likhein.'};
+  if(e.type==='Charge'){if(e.plug===null||e.plug<0||e.plug>100)return{error:'Plug lagate waqt ki battery % likhein.'};if(open&&(e.t2||e.kwh!==null))return{error:'Charge khatam hone ki battery % bhi likhein.'};if(!open&&e.pct<=e.plug)return{error:'Charge ke baad ki % pehle se zyada honi chahiye.'};if(e.t2&&!e.t1)return{error:'Charge shuru hone ka time bhi likhein.'};if(e.kwh!==null&&e.kwh<=0)return{error:'Meter ke unit 0 se zyada hon, ya khana khali chhorein.'}}
   const s=[...others,e].sort(order),i=s.indexOf(e),a=s[i-1],b=s[i+1];
   if(e.type!=='Start'&&b&&b.type==='Start')return{error:'Ye tareekh tracking shuru hone ('+b.d+') se pehle ki hai.'};
   if(a&&e.odo<a.odo)return{error:'Odometer pichli reading ('+a.odo+' km, '+a.d+') se kam hai.'};
   if(b&&e.odo>b.odo)return{error:'Odometer agli entry ('+b.odo+' km, '+b.d+') se zyada hai.'};
+  if(a&&a.type==='Charge'&&a.pct===null)return{warn:'Pichla charge ('+a.d+', '+a.plug+'% se) abhi mukammal nahi hua. Pehle us ki khatam wali reading likhein to hisaab sahi rahega.'};
   if(a&&e.type!=='Start'){const u=a.pct-(e.type==='Charge'?e.plug:e.pct),k=e.odo-a.odo;
     if(u<0)return{warn:'Pichli entry mein battery '+a.pct+'% thi, ab zyada hai. Kya koi charge likhna reh gaya?'};
     if(u===0&&k>5||u>=5&&k/u>2)return{warn:k.toFixed(1)+' km mein sirf '+u+'% battery lagi. Readings dobara dekh lein.'};
     if(u>=5&&k/u<.2)return{warn:k.toFixed(1)+' km mein '+u+'% battery lagi. Readings dobara dekh lein.'}}
-  if(S&&e.type==='Charge'){const m=mins(e),n=(e.pct-e.plug)*S.minPer;if(m&&m*1.4<n)return{warn:(e.pct-e.plug)+'% charge mein taqriban '+Math.floor(n/60)+'h '+Math.round(n%60)+'m lagte hain, aap ne '+Math.floor(m/60)+'h '+m%60+'m likha hai. Time aur % dobara dekh lein.'}}
+  if(S&&e.type==='Charge'&&!open){const m=mins(e),n=(e.pct-e.plug)*S.minPer;if(m&&m*1.4<n)return{warn:(e.pct-e.plug)+'% charge mein taqriban '+Math.floor(n/60)+'h '+Math.round(n%60)+'m lagte hain, aap ne '+Math.floor(m/60)+'h '+m%60+'m likha hai. Time aur % dobara dekh lein.'}}
   return{};
 }
 function parseRows(txt){
