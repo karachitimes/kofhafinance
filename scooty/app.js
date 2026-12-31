@@ -25,7 +25,7 @@ const SHOW={start:['d','o','plug','t1'],end:['p','t2','kwh'],full:['d','o','plug
 const lab=i=>document.querySelector('label[for='+i+']');
 function setStage(x){stage=x;const c=type==='Charge',on=c?SHOW[x]:['d','o','p'];['d','o','plug','p','t1','t2','kwh'].forEach(i=>lab(i).hidden=!on.includes(i));
   $('full').hidden=!c||x!=='start';if(c&&!edit&&!tSet)$('t1').value=!$('d').value||$('d').value===today()?nowT():'';
-  if(c&&x==='end')$('etitle').textContent='Charging khatam';$('save').textContent=saveTxt()}
+  if(c&&x==='end'){$('etitle').textContent='Charging khatam';$('types').hidden=true}$('save').textContent=saveTxt()}
 function setType(t){type=t;document.querySelectorAll('#types button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));
   const st=t==='Start';$('types').hidden=st;document.querySelectorAll('.r').forEach(e=>e.hidden=t!=='Ride');
   $('pl').textContent=t==='Charge'?'Battery % plug nikaalte waqt':'Battery % ab';$('ph').textContent=t==='Charge'?'Charge khatam hone par':st?'Tracking shuru karte waqt':'Ride khatam hone par';
