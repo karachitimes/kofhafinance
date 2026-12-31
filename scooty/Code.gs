@@ -159,7 +159,7 @@ function config_(s) {
 
 function reply_(s, me, more) {
   var o = more || {};
-  o.entries = read_(s); o.config = config_(s); o.role = me.role; o.user = me.name;
+  o.entries = read_(s); o.config = config_(s); o.role = me.role; o.user = me.name; o.canEdit = true;
   if (me.role === 'admin') o.url = s.ss.getUrl();
   return o;
 }
@@ -183,14 +183,13 @@ function row_(e, id) {
 
 function saveEntries_(s, me, list) {
   if (!Array.isArray(list) || !list.length || list.length > 500 || list.some(bad_)) return { error: 'bad' };
-  var ids = [], have = read_(s), admin = me.role === 'admin', denied = false;
+  var ids = [], have = read_(s);
   list.forEach(function (e) {
     var id = String(e.id || Utilities.getUuid()).slice(0, 80), old = have.filter(function (x) { return x.id === id; })[0];
-    if (old && !admin) { denied = true; return; }
     if (!old) {
       /* internet kat jane par dobara save dabane se dohri entry nahi banti */
       var same = have.filter(function (x) { return x.d === e.d && x.type === e.type && x.odo === e.odo && x.pct === e.pct && x.plug === (e.plug === undefined ? null : e.plug); })[0];
-      if (same) { ids.push(same.id); if (!admin) return; old = same; id = same.id; ids.pop(); }
+      if (same) { old = same; id = same.id; }
     }
     var r = old ? old.row : s.e.getLastRow() + 1;
     e.by = old ? old.by : me.name;
@@ -198,7 +197,7 @@ function saveEntries_(s, me, list) {
     if (!old) have.push({ row: r, id: id, d: e.d, type: e.type, odo: e.odo, pct: e.pct, plug: e.plug === undefined ? null : e.plug, by: e.by });
     ids.push(id);
   });
-  return denied ? { error: 'forbidden' } : reply_(s, me, { ids: ids });
+  return reply_(s, me, { ids: ids });
 }
 
 function deleteEntry_(s, me, id) {

@@ -12,7 +12,7 @@ App GitHub Pages se chalti hai, data aapki Google Sheet mein rehta hai.
 Pehli login par password mit jata hai aur sirf hash rehta hai. Password badalna ho to naya likh dein. Login band karna ho to row delete karein.
 
 - `admin`: entry, edit, delete, setup
-- `entry`: sirf nayi entry aur reports
+- `entry`: nayi entry, purani entry ka edit, aur reports (delete aur setup nahi)
 
 ## App
 `config.js` mein `/exec` link likhne se login par link nahi poochega.

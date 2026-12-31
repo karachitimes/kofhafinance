@@ -99,7 +99,7 @@ function log(){const q=$('flt').value,L=rows.filter(r=>!q||r.type===q).reverse()
   if(!L.length){$('log').innerHTML='<p>Abhi koi entry nahi.</p>';return}
   const H=['Tareekh','Kaam','Odometer','Battery','Chale','km/kWh','Unit','Waqt','Kharcha','Note',''];
   $('log').innerHTML='<table class="stack"><thead><tr>'+H.map(x=>`<th>${x}</th>`).join('')+'</tr></thead><tbody>'+L.slice(0,shown).map(r=>{const C=[fd(r.d),r.type,r.odo+' km',r.type==='Charge'?r.plug+'% → '+r.pct+'%':r.pct+'%',r.dist?n1(r.dist)+' km':'',r.eff?n1(r.eff):'',r.wall?n1(r.wall,2):'',r.mins?hm(r.mins):'',r.cost?rs(r.cost):'',[r.mode,r.load,r.note,...r.flags].filter(Boolean).join('. ')];
-    return'<tr>'+C.map((c,i)=>`<td data-l="${H[i]}">${esc(c)}</td>`).join('')+(role==='admin'?`<td data-l=""><span class="row"><button class="s" data-e="${esc(r.id)}">Edit</button><button class="s" data-x="${esc(r.id)}">${delId===r.id?'Pakka delete?':'Delete'}</button></span></td>`:'')+'</tr>'}).join('')+'</tbody></table>'}
+    return'<tr>'+C.map((c,i)=>`<td data-l="${H[i]}">${esc(c)}</td>`).join('')+(canEdit?`<td data-l=""><span class="row"><button class="s" data-e="${esc(r.id)}">Edit</button>${role==='admin'?`<button class="s" data-x="${esc(r.id)}">${delId===r.id?'Pakka delete?':'Delete'}</button>`:''}</span></td>`:'')+'</tr>'}).join('')+'</tbody></table>'}
 
 const V=i=>$(i).value.trim()===''?null:Number($(i).value);
 const fail=e=>e&&e.code==='forbidden'?'Ye kaam sirf admin kar sakta hai.':e&&e.code==='auth'?'Dobara login karein.':e&&e.code==='bad'?'Save nahi hua. Koi reading khali ya ghalat hai.':'Save nahi hua. Internet dekh kar dobara dabayen, aapka likha hua mehfooz hai.';
@@ -163,7 +163,7 @@ async function copyText(t){try{await navigator.clipboard.writeText(t)}catch(e){c
 /* Google Sheet se baat: har jawab mein poora taza data aata hai */
 const store={get:k=>{try{return localStorage.getItem('scooty.'+k)}catch(e){return null}},set:(k,v)=>{try{v===null?localStorage.removeItem('scooty.'+k):localStorage.setItem('scooty.'+k,v)}catch(e){}}};
 const okApi=u=>/^https:\/\/script\.google\.com\/(a\/[^/]+\/)?macros\/s\/[\w-]+\/exec$/.test(u);
-let token=store.get('token'),role=store.get('role')||'entry';
+let token=store.get('token'),role=store.get('role')||'entry',canEdit=false;
 const apiUrl=()=>window.SCOOTY_API||store.get('api')||'';
 async function post(body){let o;try{const r=await fetch(apiUrl(),{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body),redirect:'follow'});o=await r.json()}catch(e){throw{code:'unavailable'}}
   if(o.error){if(o.error==='auth'&&body.action!=='login')logout('Login ki muddat khatam ho gayi. Dobara login karein.');throw{code:o.error}}return o}
@@ -172,8 +172,8 @@ function gate(on){$('gate').hidden=!on;$('app').hidden=on;$('apil').hidden=!!win
 function logout(msg){token=null;['token','role','data'].forEach(k=>store.set(k,null));raw=[];S={...DEF};loaded=setLoaded=false;sdirty=false;$('done').hidden=true;reset();render();gate(true);$('lerr').textContent=msg||'';$('lerr').hidden=!msg}
 function take(o){raw=o.entries.map(x=>clean(x.id,x)).filter(Boolean);const x=o.config;S={...DEF};
   for(const k in DEF)if(k in x&&(k==='startAt'?/^\d\d:\d\d$/.test(x[k]):num(x[k])!==null||OPT.includes(k)&&x[k]===null))S[k]=x[k];
-  derive(S);if(!sdirty)fillS();loaded=setLoaded=true;role=o.role;store.set('role',role);store.set('data',JSON.stringify({entries:o.entries,config:x,role,user:o.user,url:o.url}));
-  $('whoami').textContent=o.user+' ('+(role==='admin'?'admin':'sirf entry')+')';document.querySelector('[data-v=setup]').querySelector('span').textContent=role==='admin'?'⚙️':'👤';
+  derive(S);if(!sdirty)fillS();loaded=setLoaded=true;role=o.role;canEdit=role==='admin'||!!o.canEdit;store.set('role',role);store.set('data',JSON.stringify({entries:o.entries,config:x,role,canEdit,user:o.user,url:o.url}));
+  $('whoami').textContent=o.user+' ('+(role==='admin'?'admin':'entry')+')';document.querySelector('[data-v=setup]').querySelector('span').textContent=role==='admin'?'⚙️':'👤';
   $('sf').hidden=role!=='admin';$('sheet').hidden=!o.url;if(o.url){$('sheet').href=o.url;$('sheet').target='_blank';$('sheet').rel='noopener'}const lost=o.entries.length-raw.length;
   net(lost?lost+' row Google Sheet mein adhoori hai, is liye hisaab mein shamil nahi. Tareekh, odometer aur battery % dekhein.':'')}
 db={doc:p=>{const ref={id:p.split('/')[1],set:async d=>{if(p.startsWith('config'))return take(await call('saveConfig',JSON.stringify(d)));
