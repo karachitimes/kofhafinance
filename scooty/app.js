@@ -165,10 +165,14 @@ const store={get:k=>{try{return localStorage.getItem('scooty.'+k)}catch(e){retur
 const okApi=u=>/^https:\/\/script\.google\.com\/(a\/[^/]+\/)?macros\/s\/[\w-]+\/exec$/.test(u);
 let token=store.get('token'),role=store.get('role')||'entry',canEdit=false;
 const apiUrl=()=>window.SCOOTY_API||store.get('api')||'';
-async function post(body){let o;try{const r=await fetch(apiUrl(),{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body),redirect:'follow'});o=await r.json()}catch(e){throw{code:'unavailable'}}
-  if(o.error){if(o.error==='auth'&&body.action!=='login')logout('Login ki muddat khatam ho gayi. Dobara login karein.');throw{code:o.error}}return o}
+async function post(body,url){let o;try{const r=await fetch(url||apiUrl(),{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body),redirect:'follow'});o=await r.json()}catch(e){throw{code:'unavailable'}}
+  if(o.error){if(o.error==='auth'&&!['login','names'].includes(body.action))logout('Login ki muddat khatam ho gayi. Dobara login karein.');throw{code:o.error}}return o}
 const call=(action,data)=>post({action,token,data:typeof data==='string'&&action!=='deleteEntry'?JSON.parse(data):data});
-function gate(on){$('gate').hidden=!on;$('app').hidden=on;$('apil').hidden=!!window.SCOOTY_API;if(on&&!$('api').value)$('api').value=store.get('api')||''}
+function gate(on){$('gate').hidden=!on;$('app').hidden=on;$('apil').hidden=!!window.SCOOTY_API;if(on){if(!$('api').value)$('api').value=store.get('api')||'';names()}}
+/* Users tab ke naam. Purana server ya internet na ho to naam likhne ka khana rehta hai */
+function drawNames(l){const on=l.length>0,was=$('pick').value||store.get('user');$('pickl').hidden=!on;$('userl').hidden=on;$('pick').innerHTML=l.map(n=>`<option value="${esc(n)}">${esc(n[0].toUpperCase()+n.slice(1))}</option>`).join('');if(l.includes(was))$('pick').value=was}
+async function names(){let c=[];try{c=JSON.parse(store.get('names'))||[]}catch(e){}drawNames(c);const u=window.SCOOTY_API||$('api').value.trim();if(!okApi(u))return;
+  try{const o=await post({action:'names'},u);if(!Array.isArray(o.names))return;const l=o.names.filter(n=>typeof n==='string'&&n);store.set('names',JSON.stringify(l));drawNames(l)}catch(e){if(e.code==='auth')drawNames([])}}
 function logout(msg){token=null;['token','role','data'].forEach(k=>store.set(k,null));raw=[];S={...DEF};loaded=setLoaded=false;sdirty=false;$('done').hidden=true;reset();render();gate(true);$('lerr').textContent=msg||'';$('lerr').hidden=!msg}
 function take(o){raw=o.entries.map(x=>clean(x.id,x)).filter(Boolean);const x=o.config;S={...DEF};
   for(const k in DEF)if(k in x&&(k==='startAt'?/^\d\d:\d\d$/.test(x[k]):num(x[k])!==null||OPT.includes(k)&&x[k]===null))S[k]=x[k];
@@ -186,9 +190,10 @@ async function load(){if(!token)return;last=Date.now();const slow=setTimeout(()=
 $('lf').onsubmit=async e=>{e.preventDefault();const E=m=>{$('lerr').textContent=m;$('lerr').hidden=false};
   if(!window.SCOOTY_API){const u=$('api').value.trim();if(!okApi(u))return E('Server link https://script.google.com/... se shuru ho kar /exec par khatam hona chahiye.');store.set('api',u)}
   $('lgo').disabled=true;$('lgo').textContent='Check ho raha hai…';$('lerr').hidden=true;
-  try{const o=await post({action:'login',user:$('user').value,pass:$('pass').value});token=o.token;store.set('token',token);$('pass').value='';gate(false);take(o);reset();show('entry');render()}
+  try{const o=await post({action:'login',user:$('pickl').hidden?$('user').value:$('pick').value,pass:$('pass').value});token=o.token;store.set('user',o.user);store.set('token',token);$('pass').value='';gate(false);take(o);reset();show('entry');render()}
   catch(x){E(x.code==='login'?'Username ya password ghalat hai.':x.code==='locked'?'Bohat ghalat koshishein. 15 minute baad dobara karein.':'Server se jawab nahi aaya. Internet aur link dekhein.')}
   $('lgo').disabled=false;$('lgo').textContent='Login'};
+$('api').onchange=()=>{store.set('names',null);names()};
 $('logout').onclick=()=>logout();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!busy&&Date.now()-last>60000)load()});
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js');

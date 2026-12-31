@@ -9,7 +9,8 @@
 <link rel="stylesheet" href="style.css"></head><body>
 <div id="gate" hidden><form id="lf" class="card" novalidate><div class="logo" aria-hidden="true">🛵</div><h1>Scooty Log</h1>
 <label for="api" id="apil">Server link<small>Apps Script ka /exec wala link, sirf pehli dafa</small><input id="api" type="url" autocomplete="off"></label>
-<label for="user">Username<input id="user" autocomplete="username" autocapitalize="none"></label>
+<label for="user" id="userl">Username<input id="user" autocomplete="username" autocapitalize="none"></label>
+<label for="pick" id="pickl" hidden>Aap kaun hain?<select id="pick"></select></label>
 <label for="pass">Password<input id="pass" type="password" autocomplete="current-password"></label>
 <div class="msg" id="lerr" role="alert" hidden></div><button class="go" id="lgo">Login</button></form></div>
 <div id="app" hidden>

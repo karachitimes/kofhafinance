@@ -23,6 +23,8 @@ function handle_(q) {
   var s = sheets_();
   absorb_(s);
   if (q.action === 'login') return login_(s, q);
+  /* login page ki list: sirf naam, aur kuch nahi */
+  if (q.action === 'names') return { names: users_(s).filter(function (u) { return u.hash; }).map(function (u) { return u.name; }) };
   var me = who_(s, q.token);
   if (!me) return { error: 'auth' };
   var admin = me.role === 'admin';
