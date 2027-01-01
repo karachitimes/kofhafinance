@@ -41,16 +41,19 @@ function users_(s) {
   var n = s.u.getLastRow() - 1;
   if (n < 1) return [];
   return s.u.getRange(2, 1, n, 5).getValues().map(function (r, i) {
-    return { row: i + 2, name: String(r[0]).trim().toLowerCase(), pass: String(r[1]), role: String(r[2]).trim().toLowerCase() === 'admin' ? 'admin' : 'entry', salt: String(r[3]), hash: String(r[4]) };
+    return { row: i + 2, name: String(r[0]).trim().toLowerCase(), pass: String(r[1]).trim(), role: String(r[2]).trim().toLowerCase() === 'admin' ? 'admin' : 'entry', salt: String(r[3]), hash: String(r[4]) };
   }).filter(function (u) { return u.name; });
 }
 
 /* Sheet mein likha naya password hash bana kar mita diya jata hai */
 function absorb_(s) {
   users_(s).forEach(function (u) {
-    if (u.pass.length < 6) return;
+    if (!u.pass) return;
+    if (u.pass.length < 6) { s.u.getRange(u.row, 2).setNote('Password kam az kam 6 harf ka likhein. Ye abhi save nahi hua.'); return; }
     var salt = Utilities.getUuid();
-    s.u.getRange(u.row, 2).setValue('');
+    s.u.getRange(u.row, 2).setValue('').setNote('');
+    /* Sheet mein naya password likhne se ghalat koshishon ka lock khul jata hai */
+    CacheService.getScriptCache().remove('fail:' + u.name);
     s.u.getRange(u.row, 4, 1, 2).setValues([[salt, hash_(u.pass, salt)]]);
   });
 }
@@ -73,7 +76,7 @@ function secret_() {
 function sign_(u, exp) { return b64_(Utilities.computeHmacSha256Signature(u.name + '|' + exp + '|' + u.hash, secret_())); }
 
 function login_(s, q) {
-  var name = String(q.user || '').trim().toLowerCase().slice(0, 40), pass = String(q.pass || '').slice(0, 100);
+  var name = String(q.user || '').trim().toLowerCase().slice(0, 40), pass = String(q.pass || '').slice(0, 100).trim();
   var cache = CacheService.getScriptCache(), key = 'fail:' + name, fails = Number(cache.get(key) || 0);
   if (fails >= TRIES) return { error: 'locked' };
   var u = users_(s).filter(function (x) { return x.name === name; })[0];
