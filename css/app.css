@@ -507,6 +507,11 @@ details.dax pre{white-space:pre-wrap;font-size:11.5px;max-width:520px;margin:6px
 .sheet .closing{font-size:13px;margin:12px 0 0}
 .sheet .sign.one{grid-template-columns:1fr;justify-items:end}
 .sheet .sign.one div{min-width:240px;font-weight:700}
+.sheet .sign.two{grid-template-columns:1fr 1fr;gap:120px;margin-top:72px}
+.sheet .sign.two div{font-weight:700}
+.sheet td[contenteditable]{outline:none;min-width:160px} .sheet td[contenteditable]:empty::before{content:"write here";color:#999;font-style:italic} .sheet td[contenteditable]:focus{background:#fff9db}
+@media print{ .sheet td[contenteditable]:empty::before{content:""} }
+.hd-edit{font:inherit;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);min-width:160px}
 .sheet .copyto{font-size:12.5px;margin-top:22px}
 .sheet .copyto ol{margin:4px 0 0 18px;padding:0}
 .sheet .sign div{border-top:1px solid #111;padding-top:6px;text-align:center}
