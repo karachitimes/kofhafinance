@@ -104,9 +104,12 @@ function rpFilter(){
   const q = ($("rpQ") && $("rpQ").value || "").trim().toLowerCase(), pt = rpPart(); if (!pt) return;
   const rows = pt.rows || [], trs = $("rlTable").querySelectorAll("tbody tr");
   let shown = 0, total = 0;
+  // one document over several lines (S.No only on the first line): the search shows or hides the whole document
+  const own = RL.last && RL.last.no_sno && rows.some(x => x.sno), grp = {}; let g = -1;
+  if (own) trs.forEach(tr => { const i = +tr.dataset.i, x = rows[i]; if (!x || !rpPlain(x)) return; if (x.sno) g = i; tr.dataset.g = g; grp[g] = (grp[g] || "") + " " + tr.textContent.toLowerCase(); });
   trs.forEach(tr => { const x = rows[+tr.dataset.i]; if (!x) return;
     if (!rpPlain(x)) { tr.classList.toggle("hidden", !!q); return; }       // headings and totals hide while searching
-    total++; const hit = !q || tr.textContent.toLowerCase().includes(q); tr.classList.toggle("hidden", !hit); if (hit) shown++; });
+    total++; const hit = !q || (own ? grp[tr.dataset.g] || "" : tr.textContent.toLowerCase()).includes(q); tr.classList.toggle("hidden", !hit); if (hit) shown++; });
   $("rpCount").textContent = q ? `${shown} of ${total} lines` : (total ? `${total} lines` : "");
 }
 

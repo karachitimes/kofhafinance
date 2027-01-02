@@ -217,7 +217,7 @@ async function runReport(){
         const t = c.type === "auto" ? (x._fmt || "money") : c.type;
         return `<td class="${j === 0 && x._indent ? "ind" + (x._indent > 1 ? " ind2" : "") + (x._indent > 2 ? " ind" + Math.min(x._indent, 6) : "") : ""}${t === "text" && j > 0 ? " txt" : ""}${(t === "money" || t === "auto") && Number(x[c.key]) < 0 ? " neg" : ""}">${j === 0 && t === "text" ? esc(x[c.key] ?? "") : fmtCell(x[c.key], t)}</td>`;
       }).join("") + `</tr>`).join("") + `</tbody>`;
-    const kv = (d.header || []).length ? `<table class="rl-kv">${d.header.map(h => `<tr><th>${esc(h.label)}</th><td>${esc(h.value ?? "")}</td></tr>`).join("")}</table>` : "";
+    const kv = (d.header || []).length ? `<table class="rl-kv">${d.header.map((h, i) => `<tr><th>${esc(h.label)}</th><td>${h.edit ? `<input class="hd-edit" data-hd="${i}" value="${esc(h.value ?? "")}" placeholder="Write here" aria-label="${esc(h.label)}">` : esc(h.value ?? "")}</td></tr>`).join("")}</table>` : "";
     $("rlExtra").innerHTML += kv;
     if (d.bulk) $("rlExtra").innerHTML += `<div class="fig bal"><div class="lbl">Confirm all proposals with score at least</div><div class="val"><input id="bmBulkScore" type="number" min="61" max="99" value="75" style="width:72px"> <button type="button" class="btn bm-ok" id="bmBulkGo">Confirm all</button></div></div>`;
     $("rlTable").innerHTML = (parts[0].title ? `<caption class="rl-part" style="caption-side:top;text-align:left">${esc(parts[0].title)}</caption>` : "") + tableHtml(parts[0], 0);
@@ -246,6 +246,9 @@ async function runReport(){
   } catch(e){ if (latest.is("report", tok)) $("rlTable").innerHTML = `<tbody><tr><td class="empty">${esc(e.message)}</td></tr></tbody>`; }
   finally { loading(false); }
 }
+// a heading value with "edit" (Schedule No) is typed on the report itself; print, PDF and Excel take what is typed
+document.addEventListener("input", e => { const i = e.target.dataset && e.target.dataset.hd; if (i === undefined) return;
+  const d = e.target.closest("#rmSheet") ? RM.last : RL.last; if (d && d.header && d.header[+i]) d.header[+i].value = e.target.isContentEditable ? e.target.textContent.trim() : e.target.value.trim(); });
 // "Bank match - proposed": Confirm all with a score at or above the number given (never a difference, another Reconcile date or an ambiguous total)
 $("rlExtra").addEventListener("click", async e => {
   const go = e.target.closest("#bmBulkGo"); if (!go || !RL.last || !RL.last.bulk) return;
@@ -484,15 +487,15 @@ function sheetHtml(d){
   const block = pt => { const cols = pt.columns || [], rows = pt.rows || []; let sno = 0;
     const body = rows.map(x => {
       const plain = !x._style; if (plain) sno++;
-      return `<tr class="${x._style || ""}"><td class="sno">${plain ? sno : ""}</td>` + cols.map((c, j) => {
+      return `<tr class="${x._style || ""}">${d.no_sno ? "" : `<td class="sno">${plain ? sno : ""}</td>`}` + cols.map((c, j) => {
         const t = c.type === "auto" ? (x._fmt || "money") : c.type, first = j === 0 && t === "text";
         return `<td class="${first && !d.plain_first ? "part" : ""}${j === 0 && x._indent ? " ind" + (x._indent > 1 ? " ind2" : "") : ""}${t === "text" && !(first && !d.plain_first) ? " txt" : ""}">${first ? esc(x[c.key] ?? "") : cell(x[c.key], t)}</td>`;
       }).join("") + `</tr>`; }).join("");
-    return `<div class="pblock">${pt.title ? `<div class="ptitle">${esc(pt.title)}</div>` : ""}<table class="grid"><thead>${headRows(cols, d.sno_label || "S. No.")}</thead>
+    return `<div class="pblock">${pt.title ? `<div class="ptitle">${esc(pt.title)}</div>` : ""}<table class="grid"><thead>${headRows(cols, d.no_sno ? null : d.sno_label || "S. No.")}</thead>
       <tbody>${body || `<tr><td class="empty" colspan="${cols.length + 1}">Nothing recorded for this choice.</td></tr>`}</tbody></table></div>`; };
   const anyMoney = parts.some(pt => (pt.columns || []).some(c => c.type === "money" || c.type === "auto"));
-  const kv = (d.header || []).length ? `<table class="kv">${d.header.map(x => `<tr><th>${esc(x.label)}:</th><td>${esc(x.value ?? "")}</td></tr>`).join("")}</table>` : "";
-  const checks = (d.notes || []).filter(Boolean);
+  const kv = (d.header || []).length ? `<table class="kv">${d.header.map((x, i) => `<tr><th>${esc(x.label)}:</th><td${x.edit ? ` contenteditable="true" data-hd="${i}"` : ""}>${esc(x.value ?? "")}</td></tr>`).join("")}</table>` : "";
+  const checks = d.notes_screen ? [] : (d.notes || []).filter(Boolean);
   const now = new Date();
   return `<div class="org">${esc(h.org)}</div>${h.org2 ? `<div class="org2">${esc(h.org2)}</div>` : ""}${o.authority ? `<div class="org2">${esc(o.authority)}</div>` : ""}
     ${(d.ref_line || []).length ? `<div class="refline">${d.ref_line.map(x => `<span>${esc(x)}</span>`).join("")}</div>` : ""}
@@ -503,7 +506,7 @@ function sheetHtml(d){
     ${d.certificate ? `<p class="cert"><b>Certificate:</b> ${esc(d.certificate)}</p>` : ""}
     ${checks.length ? `${d.notes_title ? `<div class="ntitle">${esc(d.notes_title)}</div>` : ""}<ul class="checks${d.notes_title ? " letter" : ""}">${checks.map(n => `<li>${esc(n)}</li>`).join("")}</ul>` : ""}
     ${(d.closing || []).map(x => `<p class="closing">${esc(x)}</p>`).join("")}
-    ${d.signatory ? `<div class="sign one"><div>${String(d.signatory).split("\n").map(esc).join("<br>")}</div></div>` : `<div class="sign"><div>${esc(o.prepared_by || h.prepared)}<small>Prepared by</small></div><div>${esc(o.checked_by || h.checked)}<small>Checked by</small></div><div>${esc(o.approved_by || h.approved)}<small>Approved by</small></div></div>`}
+    ${Array.isArray(d.signs) ? `<div class="sign two">${d.signs.map(x => `<div>${String(x || "").split(/\n|\|/).map(t => esc(t.trim())).join("<br>") || "&nbsp;"}</div>`).join("")}</div>` : d.signatory ? `<div class="sign one"><div>${String(d.signatory).split("\n").map(esc).join("<br>")}</div></div>` : `<div class="sign"><div>${esc(o.prepared_by || h.prepared)}<small>Prepared by</small></div><div>${esc(o.checked_by || h.checked)}<small>Checked by</small></div><div>${esc(o.approved_by || h.approved)}<small>Approved by</small></div></div>`}
     ${(d.copy_to || []).length ? `<div class="copyto"><b>Copy for information and further necessary action to:</b><ol>${d.copy_to.map(x => `<li>${esc(x)}</li>`).join("")}</ol></div>` : ""}
     <div class="foot"><span>KoFHA ERP</span><span>Printed ${esc(now.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}))} ${esc(now.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"}))}</span></div>`;
 }
